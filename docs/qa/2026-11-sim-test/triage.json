@@ -1,0 +1,1121 @@
+{
+ "issues": [
+  {
+   "id": "engine-1",
+   "title": "沒答勞保或答「沒有」，「勞保老年給付年齡」仍標相符",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N02",
+    "N06",
+    "N11"
+   ],
+   "source_fids": [
+    "N02-2",
+    "N06-2",
+    "N11-6"
+   ],
+   "repro": "/subsidy/check/：只填縣市與年齡 62/66/83，第 6 題不答或勞保選「沒有」，看結果頁勞工區塊 labor-insurance-old-age-pension-age。",
+   "expected": "沒有勞保或沒回答時不標「相符」，應是「要確認」或不符合。",
+   "actual": "列為「相符：60 歲以上」，且與頁面上方「你的條件」寫的勞保＝沒有矛盾；相符數字也因此多算。"
+  },
+  {
+   "id": "engine-2",
+   "title": "2 歲孩子被比對為符合「未滿 2 歲」的育兒津貼，托育補助區間也不清",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N03"
+   ],
+   "source_fids": [
+    "N03-1"
+   ],
+   "repro": "試算第 5 題子女年齡點 2 歲，看結果頁與 /subsidy/childcare-allowance-0-2/、/subsidy/toddler-care-subsidy-0-2/ 的「你的條件比對」。",
+   "expected": "項目副標是「未滿 2 歲」，2 歲孩子不應相符（0～2 歲的上界要排除 2）。",
+   "actual": "條件比對寫「有 0～2 歲子女」，結果頁標相符；托育補助寫「0～3 歲」。"
+  },
+  {
+   "id": "engine-3",
+   "title": "月收入 12 萬仍把中央租金補貼列為「先處理」",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N12"
+   ],
+   "source_fids": [
+    "N12-1"
+   ],
+   "repro": "試算填新竹縣、31 歲、月收入 120,000、租屋，看「先處理」。",
+   "expected": "已填的收入遠高於可能門檻時，不排為先處理；或說明為何仍要處理。",
+   "actual": "「先處理這 1 項：中央租金補貼」；項目頁所得財產門檻只寫「要用全家資料核對」，沒拿使用者填的收入比。"
+  },
+  {
+   "id": "engine-4",
+   "title": "收入題沒說是本人還是全家，結果把它當個人所得，並用在需要全家所得的項目",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N05"
+   ],
+   "source_fids": [
+    "N05-1"
+   ],
+   "repro": "試算第 3 題填 38000（配偶薪水），看結果頁新青安 3.0 與中央租金補貼。",
+   "expected": "題目講清楚填本人或全家；已婚者有說明。",
+   "actual": "題目只寫「你」；新青安用「月收入 × 12」比個人年所得，中央租金補貼要全家所得，同一數字兩種用途。"
+  },
+  {
+   "id": "engine-5",
+   "title": "新青安對低收入學生標「條件相符」並排第一；租屋者也看到房東用的稅賦優惠",
+   "group": "engine",
+   "severity": "minor",
+   "reporters": [
+    "N04",
+    "N08"
+   ],
+   "source_fids": [
+    "N04-4",
+    "N08-5"
+   ],
+   "repro": "1) 20 歲、月收入 12,000、在學、租屋、無房，看新青安 3.0。2) 租屋、無房、中低收，看居住分類。",
+   "expected": "月收入 1.2 萬提示銀行會審還款能力；租屋者不見房東才用的公益出租人稅優，或排後面。",
+   "actual": "新青安「你填的條件都對得上」排在中央租金補貼前；公益出租人稅賦優惠（對象為住宅所有權人）出現在「遇到才用得上」。"
+  },
+  {
+   "id": "engine-6",
+   "title": "高齡者的「要再確認」清單混入育兒、學貸、產檢等項目，期限區列國保與勞保費",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N02"
+   ],
+   "source_fids": [
+    "N02-4",
+    "N02-5"
+   ],
+   "repro": "雲林縣、83 歲，其餘跳過，看「要再確認」與「要繳、要辦的期限」。",
+   "expected": "83 歲不太可能用到的育兒、學貸項目不佔主清單；65 歲以上不列國保保費。",
+   "actual": "主清單含 0-2 歲育兒津貼、幼兒園、勞保生育給付、14 次產檢、學貸等；期限區列國保雙月繳款（限被保險人，你沒填）。"
+  },
+  {
+   "id": "engine-7",
+   "title": "試算沒問子女是否在學，子女教育補助被歸入「不符合」",
+   "group": "engine",
+   "severity": "major",
+   "reporters": [
+    "N08"
+   ],
+   "source_fids": [
+    "N08-1"
+   ],
+   "repro": "高雄市、41 歲、子女 10 與 14 歲、中低收，第 6 題在學學生選「沒有」，看「不符合的 59 項」。",
+   "expected": "有學齡子女時，低收減免、高中職免學費列為相符或要確認。",
+   "actual": "這些項目寫「限在學學生」，被放進不符合；第 6 題的在學指本人，不是子女。"
+  },
+  {
+   "id": "engine-8",
+   "title": "勞保紓困貸款已截止，結果列表仍列為「要確認」",
+   "group": "engine",
+   "severity": "minor",
+   "reporters": [
+    "N09"
+   ],
+   "source_fids": [
+    "N09-1"
+   ],
+   "repro": "完成試算（有勞保、待業），看勞工區塊的勞保紓困貸款，再點進項目頁。",
+   "expected": "已截止的項目在列表就標示，或移到不符合。",
+   "actual": "列表只寫「最高 10 萬元／依公告為準／要確認：年資滿 15 年」，項目頁才看到「已截止」。"
+  },
+  {
+   "id": "engine-9",
+   "title": "國保保費補助在結果頁「健康與健保」看不到，項目頁卻要求使用者自己確認",
+   "group": "engine",
+   "severity": "minor",
+   "reporters": [
+    "N05"
+   ],
+   "source_fids": [
+    "N05-4"
+   ],
+   "repro": "無勞保、不答國民年金，看結果頁健康與健保區，再點國保保費補助頁。",
+   "expected": "項目頁標為要確認的項目，在結果頁也有列。",
+   "actual": "結果頁該區只列 5 項，找不到這一項（data-status 是 check，放在哪區不明）。"
+  },
+  {
+   "id": "engine-10",
+   "title": "失業給付、職訓生活津貼被收進「特定身分」摺疊，要搜尋才找到",
+   "group": "engine",
+   "severity": "minor",
+   "reporters": [
+    "N06"
+   ],
+   "source_fids": [
+    "N06-5"
+   ],
+   "repro": "有勞保、未失業，看結果頁勞工區塊；再到 /subsidy/ 搜尋「訓練」。",
+   "expected": "職業訓練補助在勞工區塊有列。",
+   "actual": "勞工區塊只有紓困貸款、勞退自提、提早就業獎助、職災給付；失業給付與職訓被收進「另有 1 項」。"
+  },
+  {
+   "id": "scope-1",
+   "title": "試算沒有農民、漁民身分題，老農津貼（含漁會會員）只藏在一句「另有 1 項」",
+   "group": "scope",
+   "severity": "major",
+   "reporters": [
+    "N01",
+    "N02",
+    "N14"
+   ],
+   "source_fids": [
+    "N02-1",
+    "N01-2",
+    "N14-2"
+   ],
+   "repro": "縣市選雲林或屏東，年齡 78，看結果頁長者區；或嘉義縣、58 歲、無勞保無國保。",
+   "expected": "第 6 題有農保／漁會選項，或老農津貼列在「要確認」；未滿 65 歲提示滿 65 再來。",
+   "actual": "第 6 題只有勞保、國保、身障、學生、待業、低收；結果頁找不到 elderly-farmer-allowance 列，只在長者區小字出現且不能點。"
+  },
+  {
+   "id": "scope-2",
+   "title": "試算沒問原住民身分，原住民補助與 55 歲門檻無法套用",
+   "group": "scope",
+   "severity": "major",
+   "reporters": [
+    "N06"
+   ],
+   "source_fids": [
+    "N06-1",
+    "N06-3"
+   ],
+   "repro": "花蓮縣、27 歲或母親 62 歲，跑 7 題，看居住區塊底部與長照、流感疫苗列。",
+   "expected": "有原住民身分題，或結果直接提示；55 歲門檻對原住民適用。",
+   "actual": "7 題沒有此題；原住民租屋與住宅補助收在「另有 2 項」；長照與流感疫苗寫「原住民 55 歲」但只列在遇到才用得上，處理方式不一致。"
+  },
+  {
+   "id": "scope-3",
+   "title": "試算沒問單親、子女在學、失能長輩、非自願離職與年資、公私立學制",
+   "group": "scope",
+   "severity": "major",
+   "reporters": [
+    "N04",
+    "N08",
+    "N09",
+    "N13"
+   ],
+   "source_fids": [
+    "N08-2",
+    "N13-4",
+    "N09-4",
+    "N04-3"
+   ],
+   "repro": "1) 單親、2 子女、中低收看弱勢扶助折疊列。2) 已婚有勞保看長照扣除額。3) 第 6 題只選待業看失業給付。4) 身分選在學學生看私大減免。",
+   "expected": "有題目問這些條件，或相關項目列為「要確認」。",
+   "actual": "特殊境遇扶助收進「另有 2 項」；長照在「遇到才用得上」；失業相關與私大減免都標「（試算沒問）」。"
+  },
+  {
+   "id": "scope-4",
+   "title": "只有一個縣市欄，戶籍與居住地無法分開填",
+   "group": "scope",
+   "severity": "minor",
+   "reporters": [
+    "N04"
+   ],
+   "source_fids": [
+    "N04-1"
+   ],
+   "repro": "選嘉義縣得 46 項；改選台南市得 50 項，本地項目與租金補貼上限都變。",
+   "expected": "戶籍與居住地分開問，或說明哪些項目少了。",
+   "actual": "畫面只說「多數地方加碼看設籍縣市；租金補貼看居住縣市。先填實際住的地方」，戶籍加碼補助不會出現。"
+  },
+  {
+   "id": "scope-5",
+   "title": "沒有勞保者的健保費問題沒有對應答案（眷屬加保、公所窗口）",
+   "group": "scope",
+   "severity": "major",
+   "reporters": [
+    "N05"
+   ],
+   "source_fids": [
+    "N05-3"
+   ],
+   "repro": "試算選已婚、無勞保，看健康與健保分類、健保費弱勢補助頁、勞健保費計算機。",
+   "expected": "提到眷屬隨被保險人加保，或指向健保署與公所。",
+   "actual": "只有低收、身障、70 歲以上補助；計算機只算有月薪與眷屬數的勞工。"
+  },
+  {
+   "id": "scope-6",
+   "title": "缺少的補助與提示：試管嬰兒、農民退休儲金與農機、8 歲孩子沒有項目",
+   "group": "scope",
+   "severity": "major",
+   "reporters": [
+    "N05",
+    "N13",
+    "N14"
+   ],
+   "source_fids": [
+    "N05-6",
+    "N13-1",
+    "N14-3"
+   ],
+   "repro": "/subsidy/ 搜尋「試管」「不孕」「人工生殖」「退休儲金」「農機」；試算子女選 8 歲看生育育兒。",
+   "expected": "有項目或空結果寫「尚未收錄」並指向窗口；8 歲說明沒有適用項目。",
+   "actual": "搜尋顯示「0 項 找不到符合的項目」；FAQ 700 則無「農保」字樣；8 歲孩子無任何提示。"
+  },
+  {
+   "id": "scope-7",
+   "title": "沒有深色模式",
+   "group": "scope",
+   "severity": "minor",
+   "reporters": [
+    "N15"
+   ],
+   "source_fids": [
+    "N15-1"
+   ],
+   "repro": "系統設深色（prefers-color-scheme: dark），開 /more/、/subsidy/、/reminders/。",
+   "expected": "跟系統深色，或有主題選項。",
+   "actual": "整頁維持白底，html 沒有 dark class。"
+  },
+  {
+   "id": "scope-8",
+   "title": "面積換算沒有甲、分（農地常用單位）",
+   "group": "scope",
+   "severity": "minor",
+   "reporters": [
+    "N14"
+   ],
+   "source_fids": [
+    "N14-6"
+   ],
+   "repro": "開 /convert/area/，看來源單位。",
+   "expected": "有甲、分。",
+   "actual": "只有坪、m²、cm²、ft²、km²、ha。"
+  },
+  {
+   "id": "data-1",
+   "title": "項目總數不一致：首頁、試算頁 118；補助列表、項目頁、關於頁 120",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "M04",
+    "N01",
+    "N04",
+    "N07",
+    "N08",
+    "N09",
+    "N11",
+    "N12",
+    "N14"
+   ],
+   "source_fids": [
+    "N01-7",
+    "N04-2",
+    "N07-8",
+    "N08-7",
+    "N09-5",
+    "N11-3",
+    "N12-7",
+    "N14-5",
+    "M04-3"
+   ],
+   "repro": "比較首頁「全部 118 項」、/subsidy/check/「118 個進行中的項目」、/subsidy/「120 個項目」、項目頁導覽「全部補助（120）」、/about/。",
+   "expected": "同一口徑，或標明 120 含 2 項已結束。",
+   "actual": "118 與 120 並存；列表另有「只看進行中 118 項」。"
+  },
+  {
+   "id": "data-2",
+   "title": "綜所稅申報頁用 114 年度數字，卻顯示 2027/5/31 期限；與計算機 115 年度不一致",
+   "group": "data",
+   "severity": "major",
+   "reporters": [
+    "N15"
+   ],
+   "source_fids": [
+    "N15-2"
+   ],
+   "repro": "開 /subsidy/income-tax-filing-2026/，再開 /finance/income-tax/。",
+   "expected": "兩處同一年度、免稅額與級距一致。",
+   "actual": "申報頁「115 年 5 月申報 114 年度」免稅額 97,000、級距 59 萬，卻寫 2027/5/31 剩 190 天；計算機 115 年度免稅額 101,000、級距 61 萬。"
+  },
+  {
+   "id": "data-3",
+   "title": "老農津貼頁引用已過去的日期，看不出是否已施行",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N14"
+   ],
+   "source_fids": [
+    "N14-4"
+   ],
+   "repro": "今天 2026-11-21 開 /subsidy/elderly-farmer-allowance/ 的「這是什麼」。",
+   "expected": "今天已過 11/20 時，頁面標明查核日與是否已公布施行。",
+   "actual": "寫「截至 11 月 8 日尚未公布施行…11 月 20 日入帳的仍是 8,110 元」，資料版本 11/19，讀取日 11/8。"
+  },
+  {
+   "id": "data-4",
+   "title": "失業給付標題「最高 27,480 元/月」不含眷屬加給",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N09"
+   ],
+   "source_fids": [
+    "N09-3"
+   ],
+   "repro": "開 /subsidy/unemployment-benefit/ 看補助金額與「看完整金額與計算方式」。",
+   "expected": "標題註明不含眷屬加給。",
+   "actual": "標題 27,480，展開才寫不含眷屬；內文說加給後可達 80%。"
+  },
+  {
+   "id": "data-5",
+   "title": "倒數天數與實際期限不一致：學貸（未開放仍剩 98 天）、汰舊換新、電動機車",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N04",
+    "N08"
+   ],
+   "source_fids": [
+    "N08-6",
+    "N04-5"
+   ],
+   "repro": "開 /subsidy/student-loan-2026/；有機車看節能與交通分類與環境部汰舊換新頁。",
+   "expected": "日期未公告不顯示倒數；倒數對應使用者要趕的日期。",
+   "actual": "學貸「2027/2/28 剩 98 天」又寫尚未開放、日期推算，提醒也排通知；汰舊換新列剩 49 天（送件 2027/1/10）項目頁寫到 2026/12/31；電動機車只剩 18 天卻在遇到才用得上。"
+  },
+  {
+   "id": "data-6",
+   "title": "屏東、雲林等縣市沒有地方補助資料，頁面沒寫要問哪裡",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N01",
+    "N02"
+   ],
+   "source_fids": [
+    "N02-3",
+    "N01-4"
+   ],
+   "repro": "屏東縣搜尋「重陽」、看假牙補助；雲林縣 83 歲看不符合區的敬老愛心卡。",
+   "expected": "寫出資料只整理哪些縣市，以及該問縣政府社會處或鄉公所。",
+   "actual": "只有台北、新北、高雄項目，理由「限台北市，你在雲林縣」；假牙寫「屏東是否辦理要問當地政府」，沒窗口。"
+  },
+  {
+   "id": "data-7",
+   "title": "項目頁露出維護者內部備註",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N09"
+   ],
+   "source_fids": [
+    "N09-2"
+   ],
+   "repro": "開 /subsidy/labor-insurance-relief-loan/ 捲到「資料來源與核對」。",
+   "expected": "只給使用者看的來源與核對日。",
+   "actual": "顯示「2027-01-02 顯示『今天截止』的原因：舊資料是無年份的 fixed_annual…改 window 並填 start_year」。"
+  },
+  {
+   "id": "data-8",
+   "title": "房屋稅自住稅率的 3/22 申請截止藏在內文，提醒只能設 5/31",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N11"
+   ],
+   "source_fids": [
+    "N11-8"
+   ],
+   "repro": "開 /subsidy/house-tax-may/，看申請期限與內文。",
+   "expected": "自住申請 3/22 在頂端期限區也列出，提醒可選。",
+   "actual": "頂端只寫「2027/5/31 截止」（繳款）；3/22 要讀長內文。"
+  },
+  {
+   "id": "data-9",
+   "title": "稅務項目頁「相關補助」與主題無關",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N11"
+   ],
+   "source_fids": [
+    "N11-7"
+   ],
+   "repro": "開 /subsidy/income-tax-longterm-care-deduction/ 與 /subsidy/house-tax-may/ 頁底。",
+   "expected": "列相同主題的項目。",
+   "actual": "兩頁清單相同：汽燃費、幼兒學前扣除額、地價稅、牌照稅。"
+  },
+  {
+   "id": "data-10",
+   "title": "TPASS 對任何人適用卻歸在「遇到才用得上」，票價被標成「補助金額」",
+   "group": "data",
+   "severity": "minor",
+   "reporters": [
+    "N15"
+   ],
+   "source_fids": [
+    "N15-7"
+   ],
+   "repro": "台北市 24 歲、有勞保、機車，看結果頁與 /subsidy/tpass-commuter-pass-2026/。",
+   "expected": "通勤族可見；金額欄寫票價與優惠差額。",
+   "actual": "對象「任何人皆可購買」卻在遇到才用得上；金額欄 150～2,300 元/30日 標成補助金額，頁面是長價格表。"
+  },
+  {
+   "id": "reminders-1",
+   "title": ".ics 匯出是全日事件，鬧鈴沒有時間，與面板寫的「早上 9 點」不符",
+   "group": "reminders",
+   "severity": "major",
+   "reporters": [
+    "N12"
+   ],
+   "source_fids": [
+    "N12-2"
+   ],
+   "repro": "項目頁加入提醒，日期 2026-11-25，預設「前 1 天＋當天」，到 /reminders/ 按 .ics，讀下載內容。",
+   "expected": "事件含 9:00 時間，鬧鈴在早上 9 點。",
+   "actual": "DTSTART;VALUE=DATE:20261125，TRIGGER:-P1D 與 -P0D，沒有時間；iPhone 行事曆在 00:00 響。"
+  },
+  {
+   "id": "reminders-2",
+   "title": "家電汰舊換新提醒的 30 天前晚於購買（發票）期限",
+   "group": "reminders",
+   "severity": "major",
+   "reporters": [
+    "N14"
+   ],
+   "source_fids": [
+    "N14-1"
+   ],
+   "repro": "開 /subsidy/home-appliance-replacement-subsidy/，加入提醒，確認加入（預設前 30、14、3 天），看 /reminders/。",
+   "expected": "提醒依發票日 2026/12/31 排，或面板標出購買期限。",
+   "actual": "面板只顯示截止 2027/01/31；30 天前排在 2027-01-01，已過發票日；頁面寫「發票日期要在 2026/12/31 以前」。"
+  },
+  {
+   "id": "reminders-3",
+   "title": "加入提醒的日期欄是英文 mm/dd/yyyy、沒有預設日期，空白確認只出現小字提示",
+   "group": "reminders",
+   "severity": "minor",
+   "reporters": [
+    "N01",
+    "N03",
+    "N05",
+    "N12",
+    "N15"
+   ],
+   "source_fids": [
+    "N01-5",
+    "N05-5",
+    "N12-6",
+    "N15-4",
+    "N03-2"
+   ],
+   "repro": "開 /subsidy/rent-subsidy-central-300b/ 或假牙、勞保生育給付頁，按「加入提醒」，不選日期按「確認加入」。",
+   "expected": "中文日期、常用日期按鈕（下週、下個月），面板寫出截止日。",
+   "actual": "欄位顯示 mm/dd/yyyy 空白；確認後才出現紅字「請選擇哪一天去辦」，面板不關。"
+  },
+  {
+   "id": "reminders-4",
+   "title": "提醒名稱全空白時按確認加入，沒有任何回饋",
+   "group": "reminders",
+   "severity": "minor",
+   "reporters": [
+    "M01"
+   ],
+   "source_fids": [
+    "M01-5"
+   ],
+   "repro": "提醒頁加入提醒，名稱填三個空白，日期 2026-12-31，按確認加入。",
+   "expected": "顯示「請填名稱」。",
+   "actual": "面板不關、沒新增、沒訊息。"
+  },
+  {
+   "id": "reminders-5",
+   "title": "提醒頁頂端常駐「超過 3 個月沒開 app」警語，佔第一屏，且用詞太專業",
+   "group": "reminders",
+   "severity": "minor",
+   "reporters": [
+    "N01",
+    "N03",
+    "N05"
+   ],
+   "source_fids": [
+    "N01-6",
+    "N03-5",
+    "N05-7"
+   ],
+   "repro": "加入提醒後點底部「提醒」，fontScale 1.6 更明顯。",
+   "expected": "使用者自己的提醒在最上面；電池說明用白話，可收合。",
+   "actual": "三行警語先出現，含「未使用時暫停應用程式活動」等設定名。"
+  },
+  {
+   "id": "reminders-6",
+   "title": "提醒的零碎問題：預設天數與說明不一致、互斥項目無提示、稅務扣除額標成「補助」",
+   "group": "reminders",
+   "severity": "minor",
+   "reporters": [
+    "N03",
+    "N13",
+    "N15"
+   ],
+   "source_fids": [
+    "N15-6",
+    "N03-3",
+    "N13-6"
+   ],
+   "repro": "1) /more/ 說明對照面板預設。2) 育兒津貼與托育補助都加提醒。3) 長照扣除額頁加提醒看 /reminders/。",
+   "expected": "說明與預設一致；互斥有提示；標籤寫「扣除額」。",
+   "actual": "更多頁寫 30、14、3 天，面板預設前 1 天與當天；兩張卡並列無提示；標籤是「補助」。"
+  },
+  {
+   "id": "reminders-7",
+   "title": "提醒超過 400 則後，後面的提醒沒有排程，畫面沒說明",
+   "group": "reminders",
+   "severity": "nit",
+   "reporters": [
+    "M03"
+   ],
+   "source_fids": [
+    "M03-1"
+   ],
+   "repro": "提醒頁建 150 筆以上，每筆提前 30、14、3 天加當天，看 s.pending().length。",
+   "expected": "提醒卡或頁首標示哪些沒排上。",
+   "actual": "待發通知固定 400，其後提醒沒有通知，卡片上看不出來。"
+  },
+  {
+   "id": "reminders-8",
+   "title": ".ics 按鈕沒有說明、一次只能匯一筆，iPhone 使用者不知道怎麼用",
+   "group": "reminders",
+   "severity": "minor",
+   "reporters": [
+    "N12"
+   ],
+   "source_fids": [
+    "N12-5"
+   ],
+   "repro": "提醒頁按每筆的「.ics」。",
+   "expected": "說明如何加入行事曆；可匯出全部。",
+   "actual": "按鈕只標「.ics」，檔名「中央租金補貼.ics」。"
+  },
+  {
+   "id": "calc-1",
+   "title": "極大值顯示 NaN、Infinity、∞，小額出現「NT$-0」",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "M01"
+   ],
+   "source_fids": [
+    "M01-1",
+    "M01-2",
+    "M01-3"
+   ],
+   "repro": "所得稅月薪 1e308；複利每月投入 1e308；定存期間 999999999999；油耗距離 1e308；發票含稅 1e308；房貸貸款 0.5；發票 -0。",
+   "expected": "超出範圍提示「數字太大」；0 顯示 NT$0。",
+   "actual": "「有效稅率 NaN%」「NT$Infinity」「NT$-∞」「多賺 NT$非數值」；總利息、未稅金額顯示 NT$-0。"
+  },
+  {
+   "id": "calc-2",
+   "title": "薪資所得稅試算沒有長照扣除額，但長照扣除額頁引導到這裡",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "N13"
+   ],
+   "source_fids": [
+    "N13-3"
+   ],
+   "repro": "長照扣除額頁點「用薪資所得稅試算算看看」，找長照欄位。",
+   "expected": "有長照欄位，或頁面不導向。",
+   "actual": "只有月薪、婚姻、撫養親屬、70 歲以上人數；小字寫未含長照等特別扣除額。"
+  },
+  {
+   "id": "calc-3",
+   "title": "稅試算輸入重新整理後回到預設值",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "N13"
+   ],
+   "source_fids": [
+    "N13-5"
+   ],
+   "repro": "/finance/income-tax/ 填月薪 55000、已婚、親屬 1、70 歲以上 1，reload。",
+   "expected": "保留輸入，或明說不保留。",
+   "actual": "月薪回 50000、親屬 0、70 歲以上 0。"
+  },
+  {
+   "id": "copy-1",
+   "title": "零碎文案：複利計算機推薦、育兒津貼 12/31 提醒說法、失業健保費補助按鈕",
+   "group": "copy",
+   "severity": "nit",
+   "reporters": [
+    "N03",
+    "N09"
+   ],
+   "source_fids": [
+    "N09-7",
+    "N03-4",
+    "N09-6"
+   ],
+   "repro": "1) 勞保紓困貸款頁看「複利計算機」。2) childcare-allowance-0-2 看標題與提醒卡。3) nhi-premium-subsidy-unemployed 看按鈕。",
+   "expected": "貸款連攤還計算機；懷孕中者不誤會 12/31；不用申請就不放申請按鈕。",
+   "actual": "複利算不出本息攤還月付；標題「今年出生的寶寶，12/31 前送」；按鈕連 bli.gov.tw 首頁。"
+  },
+  {
+   "id": "ui-1",
+   "title": "年齡題快選按鈕最高只到 65 歲，78 歲得用鍵盤打字",
+   "group": "ui",
+   "severity": "major",
+   "reporters": [
+    "N01"
+   ],
+   "source_fids": [
+    "N01-1"
+   ],
+   "repro": "/subsidy/check/ 第 2 題。",
+   "expected": "有 70、75、80、85 歲按鈕。",
+   "actual": "按鈕為 20、25、30、35、40、45、55、65。"
+  },
+  {
+   "id": "ui-2",
+   "title": "資格試算填到一半重新整理或按返回，進度全部消失",
+   "group": "ui",
+   "severity": "major",
+   "reporters": [
+    "N13"
+   ],
+   "source_fids": [
+    "N13-2"
+   ],
+   "repro": "選台中市、34 歲、月收入 55000，到第 4 題 reload；或按返回。",
+   "expected": "保留答案與題號，返回回上一題。",
+   "actual": "回到第 1/7 題且答案為空；網址不含題號，goBack 直接離站。結果頁 reload 則保留。"
+  },
+  {
+   "id": "ui-3",
+   "title": "大字體（fontScale 1.6）下的版面：項目頁整面字、結果頁標題斷成「補／助？」",
+   "group": "ui",
+   "severity": "major",
+   "reporters": [
+    "N01"
+   ],
+   "source_fids": [
+    "N01-3",
+    "N01-8"
+   ],
+   "repro": "fontScale 1.6、320 寬：開假牙補助頁往下捲；看 /subsidy/check/ 結果頁頂部。",
+   "expected": "先講結論再收合細節；標題不拆單字。",
+   "actual": "「這是什麼」是台北與高雄長篇規則，接 5 條文件、5 步、5 條卡關、5 個 FAQ；標題「我能領什麼補」換行「助？」。"
+  },
+  {
+   "id": "ui-4",
+   "title": "橫放時頂欄與底部分頁佔約 4 成高度",
+   "group": "ui",
+   "severity": "minor",
+   "reporters": [
+    "N15"
+   ],
+   "source_fids": [
+    "N15-5"
+   ],
+   "repro": "寬 915、高 412，開 /subsidy/rent-subsidy-central-300b/。",
+   "expected": "內容至少占 6 成高度。",
+   "actual": "只看得到標題與兩張卡片上半，底部分頁蓋在卡片上。"
+  },
+  {
+   "id": "ui-5",
+   "title": "提醒名稱過長造成頁面橫向溢出",
+   "group": "ui",
+   "severity": "minor",
+   "reporters": [
+    "M01"
+   ],
+   "source_fids": [
+    "M01-4"
+   ],
+   "repro": "提醒名稱貼 5000 個連續字元 A，日期 2026-12-31，確認加入。",
+   "expected": "自動換行或限制長度。",
+   "actual": "documentElement.scrollWidth 大於 clientWidth，頁面可左右拖。"
+  },
+  {
+   "id": "ui-6",
+   "title": "青年與學生分類混入與一般學生無關的項目，且排序與縣市無關",
+   "group": "ui",
+   "severity": "nit",
+   "reporters": [
+    "N04"
+   ],
+   "source_fids": [
+    "N04-6"
+   ],
+   "repro": "/subsidy/ 點「青年與學生」，縣市選嘉義縣、台南市。",
+   "expected": "學生會用的私大減免、學貸、助學金排前。",
+   "actual": "共 11 項，第三項是新住民獎助學金；換縣市前四項不變。"
+  },
+  {
+   "id": "ui-7",
+   "title": "結果頁網址變成 /subsidy/check/index.html",
+   "group": "ui",
+   "severity": "nit",
+   "reporters": [
+    "M03"
+   ],
+   "source_fids": [
+    "M03-2"
+   ],
+   "repro": "選縣市後連點「看結果」20 次，讀 s.path()。",
+   "expected": "網址維持 /subsidy/check/。",
+   "actual": "變成 /subsidy/check/index.html。"
+  },
+  {
+   "id": "a11y-1",
+   "title": "試算第 4、5、6 題的「有／沒有」按鈕沒有綁定題目",
+   "group": "a11y",
+   "severity": "major",
+   "reporters": [
+    "N07"
+   ],
+   "source_fids": [
+    "N07-1"
+   ],
+   "repro": "/subsidy/check/ 第 6 題，看 aria 樹。",
+   "expected": "每組在 group 或 fieldset 內並有題目名稱。",
+   "actual": "只有重複 5 組 button「沒有」「有」；role=group/radiogroup/fieldset 為 0。"
+  },
+  {
+   "id": "a11y-2",
+   "title": "加入提醒面板打開後焦點不進面板、沒有鎖焦點",
+   "group": "a11y",
+   "severity": "major",
+   "reporters": [
+    "N07"
+   ],
+   "source_fids": [
+    "N07-2"
+   ],
+   "repro": "/subsidy/disability-living-allowance/ focus「加入提醒」，Enter，連按 Tab。",
+   "expected": "焦點進面板，Tab 限在面板內，Esc 關閉後回原按鈕。",
+   "actual": "焦點留在按鈕；Tab 跑出面板到背後頁面（aria-modal=true）。"
+  },
+  {
+   "id": "a11y-3",
+   "title": "換題、修改條件、確認加入後焦點掉到 BODY，新內容沒被播報",
+   "group": "a11y",
+   "severity": "major",
+   "reporters": [
+    "N07"
+   ],
+   "source_fids": [
+    "N07-3"
+   ],
+   "repro": "試算選縣市進下一題，看 activeElement 與 live 區；結果頁點「修改：台北市」；項目頁確認加入。",
+   "expected": "焦點移到新題目標題，狀態用 aria-live 播報。",
+   "actual": "activeElement=BODY，頁面沒有 aria-live；加入後只有 status「已加入提醒」。"
+  },
+  {
+   "id": "a11y-4",
+   "title": "補助列表每個連結的無障礙名稱含整段說明，長達數百字",
+   "group": "a11y",
+   "severity": "major",
+   "reporters": [
+    "N07"
+   ],
+   "source_fids": [
+    "N07-4"
+   ],
+   "repro": "/subsidy/ 搜尋「牌照稅」，看連結名稱。",
+   "expected": "名稱只有項目名，說明用 aria-describedby。",
+   "actual": "名稱含分類、標題、約 300 字內文、截止日。"
+  },
+  {
+   "id": "a11y-5",
+   "title": "按鈕與狀態缺名稱或狀態播報（提醒頁前往／刪除、搜尋結果數、展開按鈕、兩個「關閉」）",
+   "group": "a11y",
+   "severity": "minor",
+   "reporters": [
+    "N07"
+   ],
+   "source_fids": [
+    "N07-5",
+    "N07-6",
+    "N07-7",
+    "N07-8"
+   ],
+   "repro": "1) /reminders/ 加一筆後看 aria 樹。2) /subsidy/ 搜尋「牌照稅」查 aria-live。3) 結果頁點「12 項要繳、要辦的期限」讀 aria-expanded。4) 開提醒面板 Tab 兩下。",
+   "expected": "「刪除 項目名」；結果數用 live 播報；展開鈕有 aria-expanded；只有一個「關閉」。",
+   "actual": "「前往」「刪除」無項目名；無 live 區域；aria-expanded 為 null；面板有兩個「關閉」。"
+  },
+  {
+   "id": "robust-1",
+   "title": "儲存或遠端資料格式不對時壞掉：項目欄位為 null 整頁崩潰、profile 字串無長度上限",
+   "group": "robust",
+   "severity": "major",
+   "reporters": [
+    "M02"
+   ],
+   "source_fids": [
+    "M02-1",
+    "M02-3"
+   ],
+   "repro": "openApp 後 s.native('__remote_mode','custom')，payload items:[{id:'rent-subsidy-central-300b',amount:null,deadline:null}]，開該項目頁；或 profile.city 設 1.5MB 字串。",
+   "expected": "isDataset 驗欄位，壞資料丟棄用內建資料；profile 限長度。",
+   "actual": "「This page couldn't load」(reading 'text')，資料存進 haoti.subsidyData.v1 後 6 小時重開仍壞；畫面顯示整串 AAAA。"
+  },
+  {
+   "id": "robust-2",
+   "title": "遠端資料未簽章，official_url 沒檢查協定，javascript: 被渲染成 href",
+   "group": "robust",
+   "severity": "minor",
+   "reporters": [
+    "M02",
+    "M05"
+   ],
+   "source_fids": [
+    "M02-2",
+    "M05-3"
+   ],
+   "repro": "遠端資料 version 9999-01-01，official_url='javascript:window.__pwned=9'，或改 items[0].amount.text，開項目頁點「前往新的官方網址」。",
+   "expected": "只接受 https 網址；資料有簽章或欄位白名單。",
+   "actual": "DOM 有 a[href^=javascript]，React 擋下並丟錯；金額文字原樣顯示「有較新的資料…」。只靠框架保護。"
+  },
+  {
+   "id": "robust-3",
+   "title": "時鐘調整後的狀態：遠端資料不再更新、每年重複提醒不回到今年",
+   "group": "robust",
+   "severity": "minor",
+   "reporters": [
+    "M04"
+   ],
+   "source_fids": [
+    "M04-1",
+    "M04-2"
+   ],
+   "repro": "1) 時間設 2099-12-31 開項目頁，setNow 2026-11-22 再開。2) 2026-11-21 加地價稅提醒，setNow 2027-01-15 coldStart，再 setNow 2026-06-01。",
+   "expected": "lastCheck 在未來時重抓；提醒依目前日期重算。",
+   "actual": "Date.now()-lastCheck 為負，略過抓取到 2099 年；提醒變 2027/11/30，2026 年通知不再排。"
+  },
+  {
+   "id": "robust-4",
+   "title": "倒數天數比實際少 1 天",
+   "group": "robust",
+   "severity": "minor",
+   "reporters": [
+    "N06",
+    "N15"
+   ],
+   "source_fids": [
+    "N06-4",
+    "N15-3"
+   ],
+   "repro": "今天 2026-11-21：看中央租金補貼（2026/12/31）、新增 12/5 提醒、房租扣除額（2027/5/31）、地價稅 11/30。",
+   "expected": "剩 40、14、191、9 天（含或不含當天須一致並說明）。",
+   "actual": "分別顯示 39、13、190、8 天。可能是模擬時鐘時刻造成。"
+  },
+  {
+   "id": "robust-5",
+   "title": ".ics 的 URL 行與單獨 CR 沒跳脫，可注入多餘欄位",
+   "group": "robust",
+   "severity": "minor",
+   "reporters": [
+    "M05"
+   ],
+   "source_fids": [
+    "M05-4"
+   ],
+   "repro": "用 buildIcs 傳 url='https://ok.example/\\r\\nATTACH:http://evil\\r\\nEND:VEVENT'；title 含單獨 \\r。",
+   "expected": "URL 收尾錨定並濾掉控制字元，CR 也跳脫。",
+   "actual": "/^https:\\/\\//i 沒有收尾錨定，輸出多出 ATTACH 行並提早 END:VEVENT。表單沒有 url 欄位，需竄改儲存資料才打得到。"
+  },
+  {
+   "id": "robust-6",
+   "title": "隱私權政策與實際行為不符，網頁版資料保存沒說明",
+   "group": "robust",
+   "severity": "minor",
+   "reporters": [
+    "M05",
+    "N11",
+    "N12"
+   ],
+   "source_fids": [
+    "N12-3",
+    "N11-1",
+    "M05-5",
+    "N12-4"
+   ],
+   "repro": "完成試算讀 localStorage haoti.profile.v1，對照 /privacy/；iPhone Safari 開 /privacy、/reminders/；讀 AndroidManifest.xml 註解。",
+   "expected": "政策寫精確欄位、網頁版 localStorage、LINE、換機直傳；提醒頁說明瀏覽器可能清資料。",
+   "actual": "存 age:31、monthlyIncome:120000；政策寫區間且以 Android 為主；manifest 承認換機直傳不受 allowBackup 影響，政策未寫。"
+  },
+  {
+   "id": "copy-2",
+   "title": "法律與稅務用詞沒有白話解釋",
+   "group": "copy",
+   "severity": "major",
+   "reporters": [
+    "N05"
+   ],
+   "source_fids": [
+    "N05-2"
+   ],
+   "repro": "走完試算 7 題，看結果頁；點成長津貼與健保費弱勢補助頁。",
+   "expected": "「設籍」「扣除額」「貨物稅」「準公共」「排富」旁有白話一句；成長津貼頁先講能不能領。",
+   "actual": "詞直接出現；成長津貼頁整段講「立法院三讀」「不予副署」「權力分立」。"
+  },
+  {
+   "id": "copy-3",
+   "title": "居住分類各列提示行相同，看不出該不該點進去",
+   "group": "copy",
+   "severity": "minor",
+   "reporters": [
+    "N08"
+   ],
+   "source_fids": [
+    "N08-3"
+   ],
+   "repro": "高雄市、41 歲、中低收，看居住分類 5 個「要再確認」列。",
+   "expected": "每列寫自己的關鍵條件。",
+   "actual": "五列都是「全家所得或財產有沒有超過門檻，金額在項目頁」；高雄育兒租補金額被截斷；沒寫要先領中央租補、中低收加成。"
+  },
+  {
+   "id": "copy-4",
+   "title": "健保費勞保費期限列的對象寫受僱者，職業工會會員要點進去才知道不同",
+   "group": "copy",
+   "severity": "minor",
+   "reporters": [
+    "N08"
+   ],
+   "source_fids": [
+    "N08-4"
+   ],
+   "repro": "試算選有勞保（職業工會），看第一列「健保費勞保費繳款期限」。",
+   "expected": "列上也寫工會會員按工會日期繳。",
+   "actual": "列上只寫「健保第一類（受僱者、雇主等）：由投保單位扣繳」。"
+  },
+  {
+   "id": "copy-5",
+   "title": "「不接廣告」與所得稅頁的接案模板推銷矛盾",
+   "group": "copy",
+   "severity": "minor",
+   "reporters": [
+    "N11",
+    "N12"
+   ],
+   "source_fids": [
+    "N12-8",
+    "N11-2"
+   ],
+   "repro": "開 /finance/income-tax/ 往下捲，對照首頁「不接廣告」。",
+   "expected": "移除，或改成與使用者相關的說明。",
+   "actual": "「報稅之外」區塊「查看接案報價模板包」連到 /templates/freelance-pricing，對月薪族無關。"
+  },
+  {
+   "id": "copy-6",
+   "title": "臺／台與民國／西元混用，資料來源清單重複",
+   "group": "copy",
+   "severity": "minor",
+   "reporters": [
+    "N11"
+   ],
+   "source_fids": [
+    "N11-4",
+    "N11-5"
+   ],
+   "repro": "讀 /about/ 資料來源清單與 /subsidy/taipei-senior-card-and-chongyang/。",
+   "expected": "用字與紀年一致，來源不重複。",
+   "actual": "「交通部公路局及各區監理所（站）」與「…公路局各區監理所（站）」兩列；「台北市政府都市發展局」與「臺北市政府教育局」並存；標題「台北敬老卡」內文「臺北市」，「115年7月1日」「2026/12/31」「115-10-14」並用。"
+  },
+  {
+   "id": "deps-1",
+   "title": "@capacitor/android 8.2.0 有 critical 公告 GHSA-rvm3-566m-v7fv",
+   "group": "deps",
+   "severity": "major",
+   "reporters": [
+    "M05"
+   ],
+   "source_fids": [
+    "M05-1"
+   ],
+   "repro": "cd /home/user/haosuan && npm audit --omit=dev。",
+   "expected": "升到 8.3.5 以上。",
+   "actual": "公告範圍 8.0.0–8.3.4：遠端內容可經內部 HTTP proxy 路徑載入到 app origin。"
+  },
+  {
+   "id": "deps-2",
+   "title": "next 16.2.6 命中多筆 audit 公告（含 RCE 類）",
+   "group": "deps",
+   "severity": "minor",
+   "reporters": [
+    "M05"
+   ],
+   "source_fids": [
+    "M05-2"
+   ],
+   "repro": "npm audit --omit=dev。",
+   "expected": "升到 16.4.6，或記入已知事項並說明靜態輸出不受影響。",
+   "actual": "多筆公告範圍到 16.4.4；app 是靜態輸出，Vercel 站是否受影響不明；CLAUDE.md 只寫 PostCSS 已知。"
+  },
+  {
+   "id": "calc-4",
+   "title": "輸入超出範圍時結果整塊消失，沒有任何提示",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "N10"
+   ],
+   "source_fids": [
+    "N10-1"
+   ],
+   "repro": "1. 開 /finance/overtime/，選國定假日，加班時數填 13。2. 開 /finance/insurance/，月薪填 0 或 -5。3. 開 /finance/mortgage/，年限填 0。",
+   "expected": "畫面說明可填的範圍（例如加班時數上限、年限至少 1），或保留舊結果並標示無效。",
+   "actual": "結果區整塊消失，只剩輸入欄，沒有一句錯誤說明。"
+  },
+  {
+   "id": "calc-5",
+   "title": "所得稅試算沒有幼兒學前等特別扣除額欄位",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "N10"
+   ],
+   "source_fids": [
+    "N10-2"
+   ],
+   "repro": "1. 選已婚、撫養親屬 1 人。2. 月薪 70000，看結果與下方說明。",
+   "expected": "有小孩的人可以勾選幼兒學前特別扣除額（補助區已有「幼兒學前扣除額」項目），或至少在結果旁提示會少算。",
+   "actual": "結果 1,900 元只含標準扣除額；說明小字寫「未含…儲蓄投資／幼兒學前／長照等特別扣除額」，欄位上沒得填。"
+  },
+  {
+   "id": "calc-6",
+   "title": "勞健保計算機沒分一人公司負責人與職業工會的負擔比例",
+   "group": "calc",
+   "severity": "minor",
+   "reporters": [
+    "N10"
+   ],
+   "source_fids": [
+    "N10-3"
+   ],
+   "repro": "開 /finance/insurance/，月薪 70000、眷屬 2，看下方說明。",
+   "expected": "雇主或職業工會加保的人，自付比例不同，畫面應說明用什麼身分算，或另外給選項。",
+   "actual": "只用受僱員工自付 20% 與 30% 計算，說明只提到雇主勞保費率 12.5% 且自付「相同或只差 1 元」，沒提雇主與工會會員的負擔比例不同。"
+  },
+  {
+   "id": "copy-7",
+   "title": "育兒津貼頁置頂提醒是給今年出生的寶寶，1 歲小孩的家長要往下讀才知道自己怎麼算",
+   "group": "copy",
+   "severity": "nit",
+   "reporters": [
+    "N10"
+   ],
+   "source_fids": [
+    "N10-4"
+   ],
+   "repro": "開育兒津貼項目頁，我家小孩 1 歲，看第一段。",
+   "expected": "對去年出生的孩子，一開頭就講：現在送，津貼從今年 1 月起算。",
+   "actual": "第一段是「今年出生的寶寶，12/31 前送」。去年出生的孩子要讀到「晚送會怎樣」才看到「溯自申請當年度 1 月發給」。"
+  }
+ ],
+ "dropped": []
+}

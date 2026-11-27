@@ -1,0 +1,533 @@
+{
+ "reminders-1": {
+  "id": "reminders-1",
+  "verdict": "confirmed",
+  "evidence": "讀 buildIcs：DTSTART;VALUE=DATE、TRIGGER:-P1D／-P0D，沒有時間。全日事件的相對鬧鈴從當日 00:00 起算，所以 iPhone 在 00:00 響。加入面板（網頁版也顯示）寫「什麼時候提醒（早上 9 點）」，與 .ics 不符。測試只檢查 TRIGGER:-P30D、-P0D 字串。",
+  "root_cause": "src/lib/reminders/notifications.ts:~615 `TRIGGER:-P${days}D` 以全日事件的 00:00 為基準，沒補 9 小時。",
+  "fix": "buildIcs 的 VALARM 改成 days>0 時 `TRIGGER:-P${days-1}DT15H`（提前 n 天的 9:00），days===0 時 `TRIGGER:PT9H`（RFC 5545 允許正值）。同步改 notifications.test.ts 464-480 行的期望字串。",
+  "effort": "S",
+  "risk": "Google 日曆匯入 .ics 對 DATE 事件的 PT9H 解讀有差異，要在 iPhone 與 Google 各匯一次實測；每年重複 RRULE 的鬧鈴要一起驗。"
+ },
+ "reminders-2": {
+  "id": "reminders-2",
+  "verdict": "confirmed",
+  "evidence": "重現：家電頁面板只寫「截止日期 2027/01/31・距今 70 天」；確認後待發通知「家電汰舊換新 3,000 30 天後截止」排在 2027-01-01，已晚於發票日 2026-12-31。資料 extra_lines 有「購買期限：發票日期要在 2026/12/31 以前」，但只顯示在期限卡，不進提醒。",
+  "root_cause": "src/components/subsidy/DeadlineCard.tsx:~154 note 只傳 late_consequence.short；src/lib/subsidy/reminderPreset.ts:~38 targetDate 只取申請截止日，不知道另有購買截止日。",
+  "fix": "最小：DeadlineCard 把 extra_lines 組成 note（`購買期限：發票日期要在 2026/12/31 以前`）傳給 AddReminderButton；面板對 source.type==='subsidy' 且有 note 時，在日期下方顯示 note 一行。這樣提醒卡與通知本文都帶購買期限。更完整：research 資料加選填 `deadline.reminder_date`，reminderPreset 優先用它；此項目填 2026-12-31。",
+  "effort": "S",
+  "risk": "note 變長會擠掉通知本文；note 欄位改動要測 notificationBody 與 ReminderCard。若採 reminder_date，要改 types.ts、data:build 驗證與 research/README.md。"
+ },
+ "reminders-3": {
+  "id": "reminders-3",
+  "verdict": "needs_decision",
+  "evidence": "重現：中央租金補貼面板日期欄值為空，面板上沒有截止日；按確認後出現紅字「請選擇哪一天去辦」，面板不關（role=alert）。日期欄 mm/dd/yyyy 是瀏覽器語系的原生 date input，模擬環境語系為英文。補助頁的日期仍有預設（家電頁預帶 2027/01/31）。",
+  "root_cause": "src/components/reminders/AddReminderButton.tsx:~207 type=date 原生控制項；src/lib/subsidy/reminderPreset.ts:~40 apply_now 與非 upcoming 項目 targetDate 刻意為 undefined（CLAUDE.md：不要把人帶到最後才送）。",
+  "fix": "日期格式部分屬模擬語系，不用改。若要加：planned 時在日期欄上方放「下週」「下個月」兩顆按鈕，點了呼叫 setDateValue(addDays(todayLocal(),7))，並在面板顯示 deadline 說明。預設空白是故意，不建議預帶日期。",
+  "effort": "S",
+  "risk": "預帶日期會與 apply_now 規則衝突；快捷按鈕要用本地日期（dates.ts addDays），不可 new Date('YYYY-MM-DD')。產品取捨：少一步操作 vs 逼使用者自己決定辦理日。"
+ },
+ "reminders-4": {
+  "id": "reminders-4",
+  "verdict": "not_reproduced",
+  "evidence": "提醒頁加入提醒，名稱填三個空白、日期 2026-12-31，按確認加入：面板不關，出現 role=alert「請輸入要提醒的事」，沒新增。填「測試A」後正常新增。",
+  "root_cause": "未找到問題；src/components/reminders/AddReminderButton.tsx:~159 trim 後為空就 setError('請輸入要提醒的事')。",
+  "fix": "不用改。若要更醒目，可在 setError 後讓名稱欄 focus 並 aria-invalid；非必要。",
+  "effort": "S",
+  "risk": "無。"
+ },
+ "reminders-5": {
+  "id": "reminders-5",
+  "verdict": "confirmed",
+  "evidence": "加入第一筆提醒後，/reminders/ 在標題與卡片之間常駐三行 text-xs 警語：「超過 3 個月沒開 app，Android 可能暫停…關掉『未使用時暫停應用程式活動』…」。設定名是 Android 實際選項名，用詞準確但佔第一屏。",
+  "root_cause": "src/components/reminders/RemindersClient.tsx:~75 native && permission==='granted' && reminders.length>0 時渲染在清單前。",
+  "fix": "把那段 <p> 移到清單最後（已完成區塊之後），或包進 <details><summary>提醒沒響？</summary>…</details>。文字可改成「超過 3 個月沒打開好耶，Android 可能停掉背景通知。到設定 → 應用程式 → 好耶，關掉『未使用時暫停應用程式活動』。」",
+  "effort": "S",
+  "risk": "移到底部可能沒人看到；用 details 收合較好。qa:native 若斷言該文字位置要跟著改。"
+ },
+ "reminders-6": {
+  "id": "reminders-6",
+  "verdict": "confirmed",
+  "evidence": "(1) 說明不一致：src/app/more/page.tsx:30、reminders/page.tsx metadata、空狀態都寫「30、14、3 天（與當天）」；實際預設依項目而異：一般截止 [30,14,3]（無當天，卡片顯示「提前 30、14、3 天」）、apply_now [1,0]、無期限 [7]、自訂 [30,14,3,0]。(2) 互斥無提示：程式與資料型別沒有互斥欄位。(3) ReminderCard 對所有 subsidy 來源一律標「補助」，長照扣除額（kinds 為 benefit）也如此。",
+  "root_cause": "(1) src/lib/subsidy/reminderPreset.ts:~38 daysBefore:[30,14,3] 與文案不同步；(2) 未找到互斥欄位；(3) src/components/reminders/ReminderCard.tsx:~105 `source.type==='subsidy' ? '補助' : '自訂'`。",
+  "fix": "(1) 文案改成「截止前 30、14、3 天提醒」並刪掉「和當天」，或 reminderPreset 的一般情況改 [30,14,3,0]（較簡單，與文案一致）；(3) 標籤改「官方期限」或「補助・稅務」，不用分類。(2) 另開項目，需要資料欄位與來源，先不做。",
+  "effort": "S",
+  "risk": "改預設要更新 reminderPreset 與 notifications 測試；改文案要同步 layout.tsx、page.tsx、about 的 metadata。互斥提示屬資料新功能，需 research 來源。"
+ },
+ "reminders-7": {
+  "id": "reminders-7",
+  "verdict": "by_design",
+  "evidence": "程式：planNotifications 展開後超過 MAX_SCHEDULED=400 就依觸發時間排序、只留最早 400 則。較晚的通知在 app 回到前景（useReminders 的 visibilitychange 重排）後隨時間補排。一般使用者提醒數遠小於 150 筆。",
+  "root_cause": "src/lib/reminders/notifications.ts:30 MAX_SCHEDULED=400，226-228 行截斷。",
+  "fix": "不用改。想提示的話，planSync 回傳被截斷數，RemindersClient 在 >0 時顯示一行「通知一次排 400 則，較晚的會在你打開 app 時補排」；實際使用不會碰到。",
+  "effort": "S",
+  "risk": "無；保留 400 是為了避開 Android AlarmManager 上限。"
+ },
+ "reminders-8": {
+  "id": "reminders-8",
+  "verdict": "confirmed",
+  "evidence": "ReminderCard 的按鈕只標「.ics」，無說明；只在網頁版（showCalendarLinks={!native}）出現，一次一筆，檔名為提醒標題。加入面板完成步驟有「下載 .ics」與說明「放進行事曆才會提醒你」，但清單頁只有一行泛稱「每筆提醒都可以加入 Google 日曆或下載 .ics」。",
+  "root_cause": "src/components/reminders/ReminderCard.tsx:~176 按鈕文字 `.ics`；RemindersClient.tsx:~66 說明未講怎麼用。",
+  "fix": "按鈕文字改「下載到行事曆（.ics）」。RemindersClient 網頁版說明加一句「下載後點開檔案，iPhone 會問要加到哪個行事曆」。匯出全部是新功能：把多筆 buildIcs 的 VEVENT 合成一個 VCALENDAR，可之後再做。",
+  "effort": "S",
+  "risk": "文字改動無風險；合併匯出需處理 PRODID 與 UID 重複，並補測試。"
+ },
+ "engine-1": {
+  "id": "engine-1",
+  "verdict": "confirmed",
+  "evidence": "設雲林縣、62 歲、hasLaborInsurance=false，結果頁勞工區塊 labor-insurance-old-age-pension-age 為 data-status=match，文字「相符：60 歲以上」；只填縣市與年齡（83 歲）同樣 match。相符數字含它。",
+  "root_cause": "資料 conditions 只有 min_age:60、is_elderly:true，沒有勞保條件，引擎 src/lib/subsidy/eligibility.ts checkAge 對上年齡就 eligible。來源 research/topics/labor-benefits.json。",
+  "fix": "在該項目的 conditions 加 also_requires:\"曾加保勞保，且已離職退保\"（勿用 has_labor_insurance:true：領老年給付要先退保，現在有勞保的人反而不能領）。改 research/ 對應檔（topics/labor-benefits.json 或 overrides.json）後跑 npm run data:build。引擎不用改，會變「要確認」。",
+  "effort": "S",
+  "risk": "相符數字少 1，有測試寫死數字要更新。dataset.test.ts:343-344 的 notHidden 與 not_eligible 斷言不受影響。"
+ },
+ "engine-2": {
+  "id": "engine-2",
+  "verdict": "confirmed",
+  "evidence": "子女 2 歲：childcare-allowance-0-2 項目頁「你填的條件都對得上。有0～2 歲子女」，結果頁 match 並進先處理。資料 eligibility 寫「兒童未滿2歲」，托育補助「未滿2歲（續托可延長至未滿3歲）」，條件卻是 child_age 0-2 與 0-3。",
+  "root_cause": "research/topics/childcare-and-birth.json:35 child_age_max 寫 2，應為 1（未滿 2 歲＝整歲 0、1）；同檔約 159 行托育補助 child_age_max 寫 3。引擎 eligibility.ts checkChildren 用 a<=max，沒錯。",
+  "fix": "育兒津貼 child_age_max 改 1；托育補助改 2（續托到未滿 3 歲，不含 3 歲整）。同樣把 parental-leave-allowance（子女滿 3 歲前）的 0-3 改 0-2。再掃其他「未滿 N 歲」的 child_age_max。跑 npm run data:build。",
+  "effort": "S",
+  "risk": "懷第二胎與已有測試的子女年齡斷言要核對（dataset.test.ts:394 secondChild、results.test.ts 先處理清單）；剛滿 2 歲的孩子不再被提示，要確認這是想要的。"
+ },
+ "engine-3": {
+  "id": "engine-3",
+  "verdict": "needs_decision",
+  "evidence": "新竹縣、31 歲、月收入 120000、租屋且無房：先處理區出現「中央租金補貼…要確認：全家所得或財產有沒有超過門檻，金額在項目頁」。項目頁條件寫「要用全家資料核對」。",
+  "root_cause": "src/lib/subsidy/eligibility.ts checkIncome 末尾：家庭／每人平均類門檻一律進 unknown，不拿個人收入比。results.ts canPick 允許「只差一條」的 check 進先處理。",
+  "fix": "兩條路。A 不改，因為門檻是每人平均，120000 除以 3 人＝40000 仍可能符合，擋掉會漏掉有人要養的家庭。B 在 canPick 加規則：每月收入大於最高 3.5 倍門檻（約 72,604）的 5 倍時不挑，改在列的說明加「你填的月收入偏高」。建議 A 加提示文字即可。",
+  "effort": "S",
+  "risk": "B 的閾值是猜的，違反「不用猜的」精神；挑錯一項比漏掉一項傷，但漏掉最多人領的補助更傷。"
+ },
+ "engine-4": {
+  "id": "engine-4",
+  "verdict": "confirmed",
+  "evidence": "src/components/subsidy/CheckWizard.tsx 收入題標題「你每個月的收入大約多少？」，提示「填稅前月收入（薪資單上的應發金額）」，欄位「每月收入」，沒寫本人或不含家人。新青安資料寫「只看借款人本人」，引擎用月收入×12 比個人年所得是對的；租金補貼不比收入、列全家核對，兩種用法本身正確，缺的是題目說明。",
+  "root_cause": "CheckWizard.tsx STEP_HINTS.income 與 NumberField label 沒講明是本人。",
+  "fix": "STEP_HINTS.income 改「只填你本人的稅前月收入，不含配偶與家人。要看全家所得的補助（租金補貼、低收入戶）會請你自己核對。」label 改「你本人每月收入（元，稅前）」。引擎不動。",
+  "effort": "S",
+  "risk": "只改文案；CLAUDE.md 禁抽象形容詞，保持具體。檢查有無測試或截圖比對舊字串。"
+ },
+ "engine-5": {
+  "id": "engine-5",
+  "verdict": "needs_decision",
+  "evidence": "20 歲、月收入 12000、在學、租屋、無房：新青安 3.0 為 match，「相符：18～49 歲、名下無自有住宅、個人年所得 2,000,000 元以下」，排在中央租金補貼（check）前面。公益出租人稅賦優惠在「遇到才用得上」，寫「對象：住宅所有權人…」。",
+  "root_cause": "results.ts STATUS_RANK 讓 match 排在 check 前；新青安資料沒有收入下限或還款能力條件。公益出租人項目 conditions 只有 other，沒有 special_identity，所以判成 situational 而不是收進「另有 N 項」。",
+  "fix": "房東項：在該項目資料 conditions 加 special_identity:\"出租住宅的房東\"，會歸入收合的 unlikely 一行，與老農津貼一致。新青安：只在 conditions.also_requires 加「銀行會審還款能力」，這會讓所有人都變要確認；產品要決定是否值得。",
+  "effort": "S",
+  "risk": "新青安改成 check 後相符數字少，真正有薪水的人也沒有相符。房東項改動小。"
+ },
+ "engine-6": {
+  "id": "engine-6",
+  "verdict": "confirmed",
+  "evidence": "雲林縣、83 歲、其餘不填：check 共 38 項，含 childcare-allowance-0-2、toddler-care-subsidy-0-2、勞保生育給付、產檢、學貸；obligations 區 national-pension-premium-bimonthly-deadline 為 check「限國民年金被保險人，你沒填」。頁上有「還有 5 題沒回答」提示。",
+  "root_cause": "育兒項目：沒答家庭狀況，checkChildren 判 unknown，是刻意設計（沒答≠不符合）。國保繳款期限：research/topics/annual-calendar-2026-2027.json:727 沒有 min_age 與 max_age，年齡完全沒比。",
+  "fix": "國保繳款期限加 min_age:25、max_age:64（與 national-pension-premium-subsidy 一致），跑 data:build。育兒類另可：eligibility.ts checkChildren 在 hasChildren===null 且 age>=65 時，child_age_max<=12 的項目歸 failed 並寫「你 65 歲以上，沒填子女」，這是推測，建議先靠補答提示。",
+  "effort": "S",
+  "risk": "期限項若加年齡，65 歲以上沒有被保險人身分的長輩看不到提醒，但他們本來就不用繳。引擎改法會對祖父母帶孫的人誤殺。"
+ },
+ "engine-7": {
+  "id": "engine-7",
+  "verdict": "by_design",
+  "evidence": "高雄市、41 歲、子女 10、14 歲、isStudent=false：culture-coin 與 HPV 疫苗標「你的子女（14 歲）在範圍內」check，但 senior-high-tuition-free、low-income-tuition-waiver 的 student_child_min_age 都是 15，14 歲子女不算，所以不符合。",
+  "root_cause": "src/lib/subsidy/eligibility.ts checkStudent：schoolAgeKids 用資料裡的 student_child_min_age（高中職、低收學雜費為 15，大專 17）。第 6 題「在學學生」指本人，題目也寫「本人」類似語。",
+  "fix": "不改引擎。可選：子女 14 歲時多半是國中，補助要 15 歲以上才有，這是對的。若要保守，把 min 改 14。另可把 CheckWizard 的 Toggle 標籤改成「你本人在學」減少誤解。",
+  "effort": "S",
+  "risk": "改 14 會讓有國中生的家庭多看到高中職免學費。"
+ },
+ "engine-8": {
+  "id": "engine-8",
+  "verdict": "needs_decision",
+  "evidence": "勞保紓困貸款在勞工區塊為 check，列表寫「依公告為準」「要確認：限勞保被保險人」；項目頁寫「115 年度受理 2025-12-15 至 2026-01-02，已截止。116 年度是否開辦、何時受理尚未公告」。deadline.type 為 varies，不是 ended，status_2026 為 active。",
+  "root_cause": "src/lib/subsidy/deadline.ts:65 varies 一律回 label「依公告為準」，不分「今年已過、下一期未公布」。引擎只在 type ended 或 end_year 已過時才判不符合。",
+  "fix": "A 資料：項目 deadline.type 保持 varies，但 research 的 summary 或 deadline.extra_lines 補「115 年度已截止」，列表顯示（要確認 SubsidyCard 是否會顯示 extra_lines）。B 引擎改法要新欄位，不建議。",
+  "effort": "S",
+  "risk": "改成 ended 會讓 116 年度開辦時使用者看不到，要再發版才能換回。"
+ },
+ "engine-9": {
+  "id": "engine-9",
+  "verdict": "not_reproduced",
+  "evidence": "無勞保（hasLaborInsurance=false）、30 歲、國保沒答：「健康與健保」籤顯示 8，區塊內第 4 列就是 national-pension-premium-subsidy/check（要確認：限國民年金被保險人，你沒填），旁有 cancer-screening、prenatal 等。",
+  "root_cause": "未找到。回報者所說「只列 5 項」可能是年齡超出 25~64（那時它在不符合）或沒展開 situational。",
+  "fix": "不需修。",
+  "effort": "S",
+  "risk": "無。"
+ },
+ "engine-10": {
+  "id": "engine-10",
+  "verdict": "by_design",
+  "evidence": "有勞保、isUnemployed=false：失業給付因 exceptions.is_unemployed 落在 unlikely，收在「另有 N 項」一行並列出名稱；職訓生活津貼沒有例外，判 no，進不符合。勞工區塊其餘列有 labor-pension-voluntary-contribution 等。",
+  "root_cause": "src/lib/subsidy/results.ts toRow：excepted>0 且沒設 show_exceptions 的歸 unlikely。這是刻意設計（見註解：在職的人看到失業給付，多數人用不到）。",
+  "fix": "不改。若要職訓可被找到，靠 /subsidy/ 搜尋，已可用。",
+  "effort": "S",
+  "risk": "無。"
+ },
+ "ui-1": {
+  "id": "ui-1",
+  "verdict": "confirmed",
+  "evidence": "/subsidy/check/ 第 2 題快選按鈕為 20、25、30、35、40、45、55、65 歲，最高 65。輸入框 max=120，可手打。",
+  "root_cause": "src/components/subsidy/CheckWizard.tsx:45 AGE_CHIPS 沒有 65 以上的值；長者類補助（假牙、敬老）的主要對象是 70 歲以上，卻要鍵盤輸入。",
+  "fix": "AGE_CHIPS 改為 [20, 25, 30, 35, 40, 45, 55, 65, 70, 75, 80, 85]；按鈕是 flex-wrap，12 顆在 320 寬會多一行，可接受。不需動資料。",
+  "effort": "S",
+  "risk": "極低。確認 320 寬不擠壓導覽列；快照測試若寫死按鈕數量要更新。"
+ },
+ "ui-2": {
+  "id": "ui-2",
+  "verdict": "needs_decision",
+  "evidence": "app 版選台中市、34 歲、55000 到第 4 題：按 Android 返回鍵回到「第 3 / 7 題」，沒有離站（useBackHandler 有接），所以回報的「返回直接離站」不成立。reload 後回「第 1 / 7 題」、答案清空，這點屬實。",
+  "root_cause": "src/components/subsidy/CheckWizard.tsx:51-56 草稿只放在 React state，saveProfile 只在 finish() 呼叫（:98），中途沒有存。",
+  "fix": "若要保留：在 update() 後以 debounce 把 {profile, stepIndex} 寫到另一個 key（如 haoti.profileDraft.v1），mount 時沒有正式 profile 才還原，finish/reset 時清掉。不要寫進 haoti.profile.v1，否則半填的人會直接看到結果頁。",
+  "effort": "M",
+  "risk": "取捨：Android 回收程序時使用者會丟進度（7 題約 1 分鐘，損失小）；做了要補草稿與正式 profile 互不干擾的測試，並更新隱私文案（仍只存本機）。網頁 reload 很少見，優先度低。"
+ },
+ "ui-3": {
+  "id": "ui-3",
+  "verdict": "confirmed",
+  "evidence": "fontScale 1.6、320 寬，結果頁標題顯示「我能領什麼補」換行「助？」（截圖確認）。項目頁（假牙補助）第一屏已有金額、期限、按鈕，但「這是什麼」是約 600 字的台北／高雄長篇 summary，其後有多個區塊；7 個 details 預設全收合，只有金額細節收合。",
+  "root_cause": "標題：src/app/subsidy/check/page.tsx:16 h1 text-2xl，無 text-balance／斷行控制，中文在最後一字前折行。長文：資料 summary 欄位本身過長，src/app/subsidy/[id]/page.tsx:219-225 整段直接顯示。",
+  "fix": "標題：h1 加 text-balance（或把「？」與前一字用 whitespace-nowrap 包成 span）；其他 h1 同理。長文：把 summary 超過約 150 字的項目，改 research/ 對應 id 的 summary 為一句結論，細節移到 eligibility／notes；或頁面對 summary 超過 200 字時用 line-clamp＋「展開」。",
+  "effort": "S",
+  "risk": "標題修法無風險。summary 改版屬資料取捨且涉及 data:build 與來源規則，不是 UI bug；1.6 倍字體加 320 寬是極端組合。"
+ },
+ "ui-4": {
+  "id": "ui-4",
+  "verdict": "needs_decision",
+  "evidence": "915x412 橫放開 /subsidy/rent-subsidy-central-300b/：sticky Header 57px＋固定底部分頁列 57px，共 114px（約 28%，不是 4 成）；截圖第一屏只看到標題與兩張卡片上半，分頁列遮住卡片。",
+  "root_cause": "src/components/layout/Header.tsx:16 sticky top-0 在橫放短視窗也固定；src/app/globals.css:153 app 內 --tabs-h 固定 3.5rem、.bottom-tabs 一律顯示。",
+  "fix": "globals.css 加 @media (max-height: 500px) and (orientation: landscape)：Header 改 position: static（或在 Header class 加 [@media(max-height:500px)]:static），--tabs-h 縮為 2.5rem，分頁列只留圖示。",
+  "effort": "S",
+  "risk": "取捨：固定分頁列是回主要區塊的唯一入口，縮小比隱藏安全；試算精靈導覽用 --tabs-h 定位，要重跑 qa:native 並截橫放圖確認不重疊。手機橫放使用比例低，可延後。"
+ },
+ "ui-5": {
+  "id": "ui-5",
+  "verdict": "confirmed",
+  "evidence": "用真輸入（insertText，受 maxLength=80 限制）建提醒：標題 80 個 A 時 scrollWidth 916 對 clientWidth 390；30 個連續英文字母也溢出（425）；80 個中文字不溢出（390）。回報的 5000 字是 fill() 繞過 maxLength，屬模擬手法，但 30 字英文就會觸發，所以問題真實。",
+  "root_cause": "src/components/reminders/ReminderCard.tsx:80-86 h3 沒有 break-words／overflow-wrap；父層已有 min-w-0，但連續英數字元無法斷行。同樣問題在 AddReminderButton.tsx:294、:414 的 title 顯示。",
+  "fix": "三處顯示標題的元素加 className break-words（或 [overflow-wrap:anywhere]）。",
+  "effort": "S",
+  "risk": "極低。補一個 qa:native 檢查：標題 80 個 A 時 scrollWidth <= clientWidth。"
+ },
+ "ui-6": {
+  "id": "ui-6",
+  "verdict": "by_design",
+  "evidence": "youth 分類共 11 項，含新住民獎助學金（new-immigrant-scholarship）、青年創業貸款等；列表在沒有條件時依期限排序，換縣市不變因為這 11 項都是全國性（city 皆空）。",
+  "root_cause": "分類是資料標的 category；排序在 src/components/subsidy/SubsidyBrowser.tsx:77-84 只看 resolveSubsidyDeadline 天數，不看使用者條件。",
+  "fix": "不改。要依相關度排序的人用「我能領什麼補助」試算，結果頁已按條件分組。若要改：SubsidyBrowser 讀 peekProfile 並把 isStudent 命中的項目排前，但會讓兩頁排序邏輯分岔。",
+  "effort": "M",
+  "risk": "瀏覽頁刻意不依個人條件（隱私與可預期）；新住民獎助學金對該身分的學生是相關項目，不算混入。"
+ },
+ "ui-7": {
+  "id": "ui-7",
+  "verdict": "by_design",
+  "evidence": "app 版 goto /subsidy/check/ 後 location.pathname 即為 /subsidy/check/index.html，與點「看結果」次數無關（我連點 20 次，路徑不變）。",
+  "root_cause": "src/components/app/PlatformScript.tsx:7-23：Capacitor 本機伺服器對無副檔名路徑回根目錄 index.html，腳本偵測到就 location.replace 到該路徑自己的 index.html。src/lib/platform.ts:44 已處理帶 /index.html 的 pathname。",
+  "fix": "不改。使用者看不到網址列，且不影響返回與捲動還原。",
+  "effort": "S",
+  "risk": "若改成別的後備方式要重跑 qa:native；現況沒有使用者可見影響。"
+ },
+ "robust-1": {
+  "id": "robust-1",
+  "verdict": "confirmed",
+  "evidence": "remote custom payload items:[{id:rent-subsidy-central-300b,amount:null,deadline:null}] -> 項目頁顯示「This page couldn’t load Reload to try again」，console: Cannot read properties of null (reading 'text')；重開頁仍壞（資料已存進 haoti.subsidyData.v1）。items:[null] 不會崩頁但丟 unhandled rejection (reading 'id')，LiveUpdateNotice 永遠 loading。profile.city 無長度上限（程式碼確認，未重跑 1.5MB 字串）。",
+  "root_cause": "src/lib/subsidy/remote.ts:23-26 isDataset 只驗頂層（version 字串、items/general_faqs 為陣列），不驗項目；remote.ts:131 diffSubsidy 直接讀 remote.amount.text/deadline.type，null 時在 render 丟錯。remote.ts:42-43 又把壞資料快取。src/lib/subsidy/profile.ts:73 city 只檢查 typeof string，沒有長度上限。",
+  "fix": "1) remote.ts 新增 isSubsidyLike(x)：物件、id 字串、amount 為物件且 amount.text 為字串、deadline 為物件且 type 為字串、official_url 為字串；isDataset 要求 items.every(isSubsidyLike)，不合格整份丟棄（getCachedRemoteDataset 與 refreshRemoteDataset 都走 isDataset，快取的壞資料下次讀取時也被擋掉）。2) useLiveSubsidy 的 find 改 (s)=>s?.id===id。3) LiveUpdateNotice 外層加 error boundary 或 try/catch diffSubsidy 回 []。4) profile.ts sanitize 的 city 加 length<=20，且必須是縣市清單內的值。補測試：remote 壞資料 isDataset=false。",
+  "effort": "S",
+  "risk": "isDataset 過嚴會讓日後新增欄位的合法資料被丟掉，只驗 diffSubsidy 用到的欄位即可；city 限清單要確認沒有縣市名稱以外的合法值。"
+ },
+ "robust-2": {
+  "id": "robust-2",
+  "verdict": "confirmed",
+  "evidence": "remote custom payload official_url='javascript:window.__pwned=9' 且 amount/deadline 有值 -> 項目頁出現「有較新的資料（9999-01-01） 金額：X（詳細金額已更新） 期限：已調整」，DOM 中 a[href^=javascript] 數量 = 1（React 19 在導覽時才擋）。遠端資料沒有簽章，任何字串都被接受。",
+  "root_cause": "src/components/subsidy/LiveUpdateNotice.tsx:37-38 直接把 live.item.official_url 放進 href，沒檢查協定；src/lib/subsidy/remote.ts:23 isDataset 不驗 official_url。資料來源是自家 HTTPS 網域（remote.ts:52），攻擊面要先控制 Vercel 部署或中間人，風險低。",
+  "fix": "remote.ts 匯出 safeHttpsUrl(u)：new URL 解析後 protocol==='https:' 才回傳；LiveUpdateNotice 的 href 改用它，不合格就不顯示連結；isSubsidyLike（見 robust-1）同時要求 official_url 為字串。不做簽章：資料和 app 同網域 TLS，簽章要管金鑰，這個規模不值得。補測試：javascript:、data:、http: 被擋。",
+  "effort": "S",
+  "risk": "official_url 若有合法的非 https（如 http 的政府舊站）會被丟掉；只丟連結、不丟整份資料比較安全。"
+ },
+ "robust-3": {
+  "id": "robust-3",
+  "verdict": "confirmed",
+  "evidence": "時鐘設 2099-12-31 開項目頁後，Preferences haoti.subsidyData.lastCheck=4102365600000；之後回到正常日期，Date.now()-lastCheck 為負，條件為真，6 小時節流永遠成立，不再抓遠端資料。第二部分（提醒 rollover 到 2027 後時鐘調回 2026）依程式碼成立，但屬時鐘往回調的邊角案例，未重跑。",
+  "root_cause": "src/lib/subsidy/remote.ts:63-66 `Date.now() - Number(value) < MIN_INTERVAL_MS` 沒排除負值。提醒部分：src/lib/reminders/store.ts:305 rolloverReminders 把 targetDate 永久寫成下一年，無法復原。",
+  "fix": "remote.ts:64 改成 const elapsed = Date.now() - Number(value); if (value && elapsed >= 0 && elapsed < MIN_INTERVAL_MS)，Number(value) 為 NaN 時視為沒有紀錄。提醒 rollover 不改：往回調時鐘是使用者設定錯誤，為此多存原始日期不值得（該提醒仍可手動改日期）。",
+  "effort": "S",
+  "risk": "極低；補一個單元測試：lastCheck 在未來時要重抓。"
+ },
+ "robust-4": {
+  "id": "robust-4",
+  "verdict": "sim_artifact",
+  "evidence": "沙盒真實時間是 UTC 2026-11-21 18:35，等於台北 2026-11-22 02:35；瀏覽器 new Date() 回「Sun Nov 22 2026 02:36 台北標準時間」。回報者以為今天是 11/21，所以覺得少 1 天：11/22 到 12/31 本來就是 39 天，到 11/30 是 8 天，與畫面一致。固定 now=2026-11-21T10:00+08:00 重開，日期為 11/21，程式只用本地日期差，沒有不一致。",
+  "root_cause": "未找到程式錯誤。src/lib/subsidy/deadline.ts:33 diffDays 用 Date.UTC 做本地日期差、:112 daysLeft 不含當天；src/lib/reminders/dates.ts:54 算法相同，兩處一致。",
+  "fix": "不用改。若要避免誤會，可在畫面註明「剩 N 天」不含當天，但目前各處一致，沒必要。",
+  "effort": "S",
+  "risk": "無。"
+ },
+ "robust-5": {
+  "id": "robust-5",
+  "verdict": "confirmed",
+  "evidence": "依程式碼確認：normalizeUrl 的 /^https:\\/\\//i 沒有收尾錨定，url 'https://ok.example/\\r\\nATTACH:http://evil\\r\\nEND:VEVENT' 通過並存入；buildIcs 直接輸出 `URL:${url}`，換行後多出 ATTACH 行。icsEscape 只處理 \\r?\\n，單獨 \\r 原樣輸出。表單沒有 url 欄位，要改儲存資料才打得到，影響是匯入日曆時多一個欄位，無法執行程式。",
+  "root_cause": "src/lib/reminders/store.ts:93 normalizeUrl 的 https 判斷沒有排除控制字元；src/lib/reminders/notifications.ts:607 URL 行未跳脫；:538-543 icsEscape 漏了單獨的 \\r。",
+  "fix": "1) store.ts normalizeUrl 在 trim 後加 if (/[\\u0000-\\u001f\\u007f\\s]/.test(url)) return undefined。2) notifications.ts icsEscape 的 .replace(/\\r?\\n/g,'\\\\n') 改成 .replace(/\\r\\n|\\r|\\n/g,'\\\\n')。3) :607 條件改 /^https?:\\/\\/[^\\s\\u0000-\\u001f]+$/.test(url)。補測試：含 \\r\\n 的 url 不輸出 ATTACH 行、title 含單獨 \\r 不產生新行。",
+  "effort": "S",
+  "risk": "站內路徑（以 / 開頭）若含空白會被拒；現有提醒的 url 都是 /subsidy/<id> 格式，跑現有測試確認即可。"
+ },
+ "robust-6": {
+  "id": "robust-6",
+  "verdict": "confirmed",
+  "evidence": "隱私權政策第二節寫「年齡區間、收入區間」，但 sanitize 與 Preferences 實際存 age 與 monthlyIncome 的精確數字（回報者讀到 age:31、monthlyIncome:120000）。政策只說「裝置的 app 專屬儲存空間」「解除安裝 app 即全部刪除」，沒有說網頁版存在瀏覽器 localStorage、清除瀏覽器資料會消失。AndroidManifest.xml:8 註解承認 Android 12 以上裝置對裝置直傳不受 allowBackup 影響，政策未提。提醒頁 (src/app/reminders/page.tsx:7) 有寫「手機或瀏覽器」，但沒說瀏覽器可能清除資料。",
+  "root_cause": "src/app/privacy/page.tsx:33 文字與 src/lib/subsidy/profile.ts:73-91 實際儲存內容不符；政策未涵蓋網頁版與換機直傳。",
+  "fix": "只改文案（src/app/privacy/page.tsx，若商店用政策另有副本一併改）：把「年齡區間、收入區間」改成「縣市、年齡與每月收入的填寫數字、租屋與家庭狀況等」；補一句「網站版存在瀏覽器的 localStorage，清除瀏覽器資料或換瀏覽器就會消失」；補一句「用傳輸線或 Wi-Fi 直接換手機時，Android 可能把本 app 的資料一起搬到新手機」；更新「最後更新」日期。不要為了符合政策把數字改存區間，試算需要精確值。",
+  "effort": "S",
+  "risk": "政策文字改動要同步 Play Console 的資料安全表單（資料類型寫收入、年齡），兩邊必須一致。"
+ },
+ "calc-1": {
+  "id": "calc-1",
+  "verdict": "confirmed",
+  "evidence": "所得稅月薪填 1e308：「年薪：NT$∞」「月均稅額：NT$∞・有效稅率：NaN%」。(-0).toLocaleString('zh-TW') 得 '-0'、NaN 得「非數值」，與回報的「NT$-0」「NT$非數值」吻合。房貸 0.5 元時 Math.round(totalPayment-loanAmount) 會產生 -0。",
+  "root_cause": "各計算機只檢查 !isNaN 與下限，沒有上限；各檔 formatTWD 直接 toLocaleString，對 Infinity/NaN/-0 不處理（如 src/app/finance/income-tax/IncomeTaxCalculator.tsx:9、lib/calculators/mortgage.ts:80）。",
+  "fix": "1) 各 Calculator 的 isValid 補上合理上限（如金額 <= 1e12、年數 <= 100），超過時顯示提示。2) 共用 formatTWD：if(!Number.isFinite(n)) return '數字太大'；n=Math.round(n)+0（把 -0 轉成 0）。可抽到共用檔讓各檔使用。",
+  "effort": "M",
+  "risk": "各計算機現有測試與正常範圍輸出不得改變；補 1e308、-0、0.5 元貸款的單元測試。實際使用者極少打到，優先級低。"
+ },
+ "calc-2": {
+  "id": "calc-2",
+  "verdict": "needs_decision",
+  "evidence": "IncomeTaxCalculator.tsx:208 小字已寫明「未含…幼兒學前／長照等特別扣除額」；欄位確實沒有長照。research/topics/income-tax-2026.json 的長照扣除額項目導向此計算機。",
+  "root_cause": "計算機只做「薪資＋標準扣除額」概算（IncomeTaxCalculator.tsx:208）；補助頁的導引文字沒說明這點。",
+  "fix": "最小修法：改長照項目導向文字，註明「此工具未含長照扣除額，結果會偏高」。完整修法：calculateIncomeTax 加 specialDeductions 欄位（長照、幼兒學前）並加輸入，需查 115 年度財政部公告數字與 sources。",
+  "effort": "S",
+  "risk": "加欄位需法定數字有來源（CLAUDE.md 規則）並同步 TAX_YEAR_LABEL、FAQ、測試；只改文字則無風險。"
+ },
+ "calc-3": {
+  "id": "calc-3",
+  "verdict": "confirmed",
+  "evidence": "填月薪 55000、已婚、親屬 1 後 reload，月薪回 50000、親屬 0。",
+  "root_cause": "IncomeTaxCalculator.tsx:17-20 用 useState 預設值，沒有持久化。全部計算機都是同樣做法。",
+  "fix": "屬產品取捨：若要保留，加 usePersistedState（Preferences/localStorage，try/catch）。不做則可不改；資料存本機不違反隱私政策。",
+  "effort": "M",
+  "risk": "30 個計算機要逐一接；舊值可能超出新範圍需驗證；非必要，建議不做。"
+ },
+ "calc-4": {
+  "id": "calc-4",
+  "verdict": "confirmed",
+  "evidence": "原始碼：overtime 時數 >12（OvertimeCalculator.tsx:26-30）、insurance 月薪 <=0（InsuranceCalculator.tsx:17-21）、mortgage 年限 <1（MortgageCalculator.tsx:28-33）時 isValid=false，result=null，結果區不渲染，沒有錯誤文字。",
+  "root_cause": "isValid 不成立時只回 null，沒有提示（上述各檔 result = isValid ? ... : null）。",
+  "fix": "在各 Calculator 結果區加：{!result && 欄位非空 && <p role='alert'>請輸入 X 到 Y 之間的數字</p>}；範圍字串與 isValid 條件共用常數。先做 overtime、insurance、mortgage、compound-interest 等有上限的。",
+  "effort": "M",
+  "risk": "空白輸入時別顯示錯誤（輸入中途會閃紅字）；補測試確認有效輸入不顯示提示。"
+ },
+ "calc-5": {
+  "id": "calc-5",
+  "verdict": "by_design",
+  "evidence": "IncomeTaxCalculator.tsx:208 明寫「僅就薪資所得＋標準扣除額概算，未含…幼兒學前／長照等特別扣除額」；頁尾有揭露，結果卡旁沒有，欄位也沒有。",
+  "root_cause": "設計範圍限定為標準扣除額概算（IncomeTaxCalculator.tsx:208）。",
+  "fix": "把「未含特別扣除額，有小孩結果會偏高」一句提到結果卡下方；或比照 calc-2 加幼兒學前欄位（需 115 年度數字與來源）。與 calc-2 一起處理。",
+  "effort": "S",
+  "risk": "加欄位要同步 TAX_YEAR_LABEL、FAQ、測試；只移動文字沒有風險。"
+ },
+ "calc-6": {
+  "id": "calc-6",
+  "verdict": "confirmed",
+  "evidence": "/finance/insurance 只算受僱員工 20%／30%。InsuranceCalculator.tsx:100 寫「雇主、外籍移工等…勞保普通事故費率是 12.5%，自付金額和這裡相同或只差 1 元」；沒有職業工會、一人公司負責人說明。該句對雇主與職業工會會員很可能不正確，我未逐條核對法條。",
+  "root_cause": "InsuranceCalculator.tsx:100 與 lib/calculators/insurance.ts 只建模受僱者身分。",
+  "fix": "最小修法：刪掉或改寫第 100 行「雇主…自付金額和這裡相同」，改為「本工具只算公司受僱員工；雇主、職業工會會員、自營作業者負擔比例不同，請查勞保局／健保署負擔表」。之後若加身分選項，需查勞保條例第 15 條、健保法第 27 條並附來源。",
+  "effort": "S",
+  "risk": "改文字無風險；加身分選項要有官方數字與測試。先請 haoye-data-check 核對原文再改。"
+ },
+ "a11y-1": {
+  "id": "a11y-1",
+  "verdict": "confirmed",
+  "evidence": "/subsidy/check/ 狀態題頁：[role=group],[role=radiogroup],fieldset 共 0 個；Toggle 為「有勞保…」文字 span 加兩顆 button「沒有」「有」，只靠 aria-pressed。家庭題的 Field 標題是 <p>，同樣沒綁按鈕。",
+  "root_cause": "src/components/subsidy/CheckWizard.tsx:408 Field 用 <div><p> 包按鈕；:466 Toggle 的 label 是獨立 span，按鈕沒有關聯。",
+  "fix": "Field 改成 <div role=\"group\" aria-labelledby={id}>，p 加 useId 產生的 id。Toggle 外層 div 加 role=\"group\" aria-labelledby 指向 label span（或兩顆按鈕 aria-label={`${label}：沒有`}）。縣市／車輛題的 grid 也用 role=group 綁題目 h2。",
+  "effort": "S",
+  "risk": "只加屬性，視覺不變。要確認 qa 腳本或測試沒有用 getByRole('button',{name:'沒有'}) 多個同名衝突（目前就是多個，不受影響）。"
+ },
+ "a11y-2": {
+  "id": "a11y-2",
+  "verdict": "confirmed",
+  "evidence": "開啟後 activeElement=BUTTON「加入提醒」（焦點留在觸發鈕）。連按 Tab：第 1 下到背景遮罩的「關閉」（在 dialog 外），之後進面板。面板最後一個「確認加入」之後會離開面板到背後頁面，沒有鎖焦點。Esc 有效（AddReminderButton.tsx:119 有 keydown），但關閉後焦點是 BODY，不回觸發鈕。",
+  "root_cause": "src/components/reminders/AddReminderButton.tsx:259-264 面板只有 role=dialog aria-modal，沒有開啟時移焦點、沒有 Tab 循環、沒有關閉後還原焦點；:251-256 遮罩是可聚焦 button 且排在 dialog 前。",
+  "fix": "開啟時（useEffect on open）記下 document.activeElement，把焦點移到 dialog 容器（tabIndex=-1）或標題；Tab 的 keydown 在最前／最後可聚焦元素循環；關閉的 cleanup 呼叫記下的元素 .focus()。遮罩 button 加 tabIndex={-1} 且 aria-hidden。可抽成 hook 給其他面板共用。",
+  "effort": "M",
+  "risk": "自訂提醒表單有 autoFocus 輸入框，要和移焦點邏輯排序。補測試：開啟、Tab 循環、Esc 後焦點回按鈕；跑 npm run qa:native 確認返回鍵不受影響。"
+ },
+ "a11y-3": {
+  "id": "a11y-3",
+  "verdict": "confirmed",
+  "evidence": "試算選「台北市」（250ms 後 goTo(1)）後 activeElement=BODY（原按鈕被卸載）；整頁 [aria-live],[role=status],[role=alert] 為 0 個。下一題後點「下一題」按鈕有保留焦點（因按鈕沒換），但新題目標題沒被播報。加入提醒只有 Toaster 的 role=status（Toaster.tsx:23）。",
+  "root_cause": "src/components/subsidy/CheckWizard.tsx:176 h2 題目標題沒有 tabIndex／ref，goTo（約 :115-125）只 scrollTo，不移焦點；結果頁切換 mode 也沒處理焦點。",
+  "fix": "給題目 h2 加 ref 和 tabIndex={-1}，goTo 與 startEdit 之後在 useEffect（依 stepIndex、mode）呼叫 h2.focus({preventScroll:true})，不在首次載入時觸發；進度文字「第 N / 7 題」包 aria-live=\"polite\"。結果頁 mode 變 results 時把焦點移到結果頁標題。",
+  "effort": "M",
+  "risk": "首次進頁就搶焦點會讓鍵盤使用者跳過導覽，要跳過 mount。選縣市 250ms 延遲內焦點在 BODY，改成先聚焦再換題。補 qa 檢查。"
+ },
+ "a11y-4": {
+  "id": "a11y-4",
+  "verdict": "confirmed",
+  "evidence": "/subsidy/ 搜尋「牌照稅」，第一個 article 的 a 文字長 329 字：「稅務 電動車免牌照稅 使用牌照稅法第 5 條授權…」，第二個 271 字；aria-describedby=null。",
+  "root_cause": "src/components/subsidy/SubsidyCard.tsx:61 整張卡片（分類、城市、標題、summary、金額、期限）包在同一個 <Link> 內，名稱由全部內容組成。",
+  "fix": "Link 保留整卡可點，但加 aria-labelledby={`${id}-title`} 指向 h3，aria-describedby 指向 summary 與期限（id 用 subsidy.id）。h3、p、金額 span 各加 id。或用 stretched-link 模式：只讓 h3 內含 Link，用 ::after 撐滿卡片。",
+  "effort": "S",
+  "risk": "試算結果頁共用此元件，id 要在同頁唯一（同項目不會重複出現）。更新用名稱找卡片連結的 qa 腳本。"
+ },
+ "a11y-5": {
+  "id": "a11y-5",
+  "verdict": "confirmed",
+  "evidence": "部分屬實。(a) 提醒頁「前往」「刪除」連結／按鈕只有文字，無項目名，每列重複（ReminderCard.tsx:125,135,172,185）。(b) /subsidy/ 搜尋後 [aria-live] 為 0，「N 項」計數（SubsidyBrowser.tsx:155）無播報。(c) 開提醒面板 getByRole 關閉有 2 個（遮罩 AddReminderButton.tsx:253、X 鈕 :272）。(d) aria-expanded 回報不實：「12 項要繳、要辦的期限」是跳到區塊的捷徑（CheckResults.tsx:416 jumpToObligations），不是展開鈕；真正的 ExpandRow（:255）與 :575、:598 都有 aria-expanded。",
+  "root_cause": "ReminderCard.tsx 按鈕沒帶項目名；SubsidyBrowser.tsx:155 計數沒有 live 區；AddReminderButton.tsx:253 遮罩按鈕與 X 同名「關閉」。",
+  "fix": "ReminderCard：前往加 aria-label={`前往 ${reminder.title}`}，兩個刪除與取消同理（`刪除 ${title}`），或加 sr-only 項目名。SubsidyBrowser：把 {list.length} 項 span 加 role=\"status\"（aria-live=polite）。遮罩 button 改 aria-hidden tabIndex={-1}（與 a11y-2 一併做），只留 X 的「關閉」。aria-expanded 不用改。",
+  "effort": "S",
+  "risk": "aria-label 會蓋過可見文字，要用「前往 xxx」開頭含可見字（符合 WCAG 2.5.3）。live 區在每次打字都播報，可延後 500ms 或只在輸入停止後更新。測試若用名稱「刪除」精確比對要改成 regex。"
+ },
+ "data-1": {
+  "id": "data-1",
+  "verdict": "confirmed",
+  "evidence": "資料 120 項，其中 2 項 status_2026=ended（rent-subsidy-tainan-topup、kaohsiung-electric-scooter-subsidy-2026）。實測：首頁「118 項政府補助」「全部 118 項」、/subsidy/check/「118 個進行中的項目」；/subsidy/「120 個項目」、/about/「共 120 個項目」、項目頁「全部補助（120）」。",
+  "root_cause": "口徑不同：src/app/page.tsx:47 用 getActiveSubsidies()（排除 ended）；src/app/subsidy/page.tsx:17、src/app/about/page.tsx:16、src/app/subsidy/[id]/page.tsx:101 用 getAllSubsidies()。",
+  "fix": "統一成進行中數：三處改用 getActiveSubsidies().length；/subsidy 標題寫「118 個進行中的項目（另有 2 項已結束）」，已結束數用 getAllSubsidies().length - active 算，不寫死。或相反全部改 120 並在首頁註明含已結束，但使用者找不到已結束項目的用途，建議前者。",
+  "effort": "S",
+  "risk": "只動顯示字串。補 dataset 測試：各頁用同一個 helper 取數字（可在 data.ts 加 getSubsidyCounts()），避免再分岔。"
+ },
+ "data-2": {
+  "id": "data-2",
+  "verdict": "confirmed",
+  "evidence": "/subsidy/income-tax-filing-2026/ 期限滾到 2027/5/31（下一次申報），但 summary/amount/formula 寫 114 年度數字（免稅額 97,000、級距 59 萬、標準扣除額 131,000）；115 年 5 月那次已在 2026/6/1 截止。計算機是 115 年度（免稅額 101,000、標準 136,000/272,000、級距 61/138/277/519 萬）。116 年數字只在 summary 最後一句與 deadline.note。",
+  "root_cause": "research/topics/income-tax-2026.json 的 income-tax-filing-2026（summary、amount.text/formula、deadline.note）還停在 114 年度、115 年 5 月申報；src/lib/subsidy/deadline.ts 的 resolveDeadline 已把期限滾到 2027/5/31。同類：house-tax-may、income-tax-longterm-care-deduction 的 note 也寫「115 年截止日順延到 6 月 1 日」。",
+  "fix": "改 research/topics/income-tax-2026.json 的 income-tax-filing-2026：summary、amount 改成「116 年 5 月申報 115 年度」數字（對 mof.gov.tw 公告，來源在 income-tax.ts 開頭），114 年度數字縮成一句「上一期」；deadline.note 說 2027/5/31 是星期一不順延；累進差額、基本生活費對公告表重算，查不到放 unverified_fields。house-tax-may 等 note 的「115 年順延」改成已過。再 npm run data:build。",
+  "effort": "M",
+  "risk": "累進差額與每人基本生活費（115 年度）沒有現成來源，不可猜；dataset 測試與 TAX_YEAR_LABEL 一致性要補一條（免稅額數字與 calculators 對齊）。"
+ },
+ "data-3": {
+  "id": "data-3",
+  "verdict": "confirmed",
+  "evidence": "資料版本 2026-11-19，elderly-farmer-allowance 的 sources accessed 為 2026-11-08，summary 寫「截至 11 月 8 日尚未公布施行…11 月 20 日入帳的仍是 8,110 元」；今天 11/21 已過 11/20，句子成了過去式，且 unverified_fields 列「修正條例公布日期與施行日」，頁面沒有標查核日。",
+  "root_cause": "research/topics/disability-and-elderly.json 的 elderly-farmer-allowance summary 與 amount.text 把會過期的日期寫進內文，沒有 last_checked/confirmed_through。",
+  "fix": "先查農業部、勞保局是否已公布施行與補發時程，再改 research：有結果就更新數字與 sources；查不到就把 summary 改成「2026-11-08 查核時尚未公布施行；公布前仍按 8,110 元發放，之後以勞保局公告為準」，刪掉「11 月 20 日入帳」這種有時效的句子，並更新 accessed。npm run data:build。",
+  "effort": "S",
+  "risk": "需要重新查官方原文（用 haoye-data-check）；不要憑記憶寫已施行。"
+ },
+ "data-4": {
+  "id": "data-4",
+  "verdict": "confirmed",
+  "evidence": "unemployment-benefit 的 amount.max=27480、unit 元/月，標題顯示「最高 27,480 元/月」。amount.text 同時寫每扶養 1 人加 10%、最多 20%，合計 80%；投保薪資上限 45,800 時 80% 為 36,640。「最高」因此不對，27,480 只是不含眷屬。27,480 本身是由分級表推算（unverified_fields 有列）。",
+  "root_cause": "research/topics/labor-benefits.json:150 amount.max=27480；src/lib/subsidy/format.ts:35-49 amountHeadline 對有 max 的一律寫「最高 X」，不知道數字不含加給。",
+  "fix": "最小：改 labor-benefits.json 該項 amount.max 為 36640（45,800×80%，來源同分級表，列入 unverified_fields 的推算說明），amount.text 保留 27,480 為「不含眷屬」。或 max 設 null、min 設 null，讓標題走 firstClause(text)，把 text 第一句改成「平均月投保薪資的 60%（有眷屬最高 80%），最長 6 或 9 個月」。後者較不用多一個推算數字。",
+  "effort": "S",
+  "risk": "試算或搜尋若用 amount.max 排序（SubsidyBrowser）會受影響，改後跑 npm test；format.test 的快照可能要更新。"
+ },
+ "data-5": {
+  "id": "data-5",
+  "verdict": "confirmed",
+  "evidence": "student-loan-2026：今天 11/21，頁面「2027/2/28 截止 剩 99 天」，下一行「目前尚未開放受理」「日期是照上一期推算的」。實際下一期 1/15 才開放（55 天後），列表用 state.label 顯示「每年 1/15 開始」，詳情卡卻顯示截止倒數，兩處不同。汰舊換新 old-vehicle-replacement-moenv「2027/1/10 截止剩 50 天」正確：送件最後一天 1/10，購買/報廢到 12/31 寫在 extra_lines，符合 CLAUDE.md 規則。電動機車 moea 12/10 剩 18 天是公告的送件日，日期正確。",
+  "root_cause": "只有學貸成立：src/components/subsidy/DeadlineCard.tsx 約 :105-115 的 upcoming 分支不管 state.open，一律顯示「截止日＋剩 N 天」；src/lib/subsidy/deadline.ts:117-123 尚未開放時 label 已是「每年 1/15 開始」但卡片沒用。",
+  "fix": "DeadlineCard upcoming 分支：!state.open 時標題用 state.label（「每年 1/15 開始」），不顯示「剩 N 天」，第二行保留「截止 2027/2/28」。汰舊換新、電動機車不改。「遇到才用得上」那部分見 data-10。",
+  "effort": "S",
+  "risk": "加提醒按鈕仍用 state.date（2/28）；提醒預設 30/14/3 天前對推算日期是否妥當要一起看。補 DeadlineCard 或 deadline 測試（未開放期間不出現剩 N 天）。"
+ },
+ "data-6": {
+  "id": "data-6",
+  "verdict": "confirmed",
+  "evidence": "資料的 city 只有台北市 7、高雄市 4、新北市 4、台南市 3、桃園市 3、台中市 3、新竹市 1、新竹縣 1。屏東縣使用者看到 src/lib/subsidy/eligibility.ts:312 的文字「資料只整理了台北市、…；屏東縣是否辦理要問當地政府」，沒有說要問縣政府社會處或鄉鎮市區公所；about 頁沒有寫涵蓋哪些縣市。",
+  "root_cause": "eligibility.ts:312 的說明太泛；補助資料本身只收 8 個縣市的地方方案（research/topics 的範圍限制）。",
+  "fix": "改 eligibility.ts:312 為「資料只整理了X；{縣市}是否辦理，問縣市政府社會處（局）或住處的鄉鎮市區公所」，並在 /about 補一行目前涵蓋的 8 個縣市（由 getAllSubsidies 的 city 去重產生，不寫死）。不用補屏東、雲林資料。",
+  "effort": "S",
+  "risk": "eligibility 測試若比對這句字串要更新；文案不得寫「全國都有」這類保證。"
+ },
+ "data-7": {
+  "id": "data-7",
+  "verdict": "confirmed",
+  "evidence": "/subsidy/labor-insurance-relief-loan/「資料來源與核對」顯示「2027-01-02 顯示『今天截止』的原因：舊資料是無年份的 fixed_annual…改 window 並填 start_year」。掃描另有 rent-subsidy-kaohsiung-childcare、rent-subsidy-taichung-childcare、culture-coin-youth-2026、vulnerable-extra-living-allowance-2026 的 verification_summary 是同類維護者筆記。",
+  "root_cause": "src/app/subsidy/[id]/page.tsx:369 直接把 s.verification_summary 顯示給使用者；research/patches/labor-insurance-relief-loan.json:53 等 patch 的 summary 欄位被拿來寫維護筆記（維護筆記本應放 overrides.json 的 _why）。",
+  "fix": "把這 5 個 patch 的 summary 改成給使用者看的句子（例：「核對勞保局頁面：115 年度受理期間 2025/12/15～2026/1/2，已截止；116 年度尚未公告（2026-11-18 查）」），維護筆記搬到 overrides.json 的 _why。再在 data:build 加檢查：verification_summary 含 fixed_annual／start_year／end_year／window／overrides 就擋。",
+  "effort": "S",
+  "risk": "只動資料文字與 build 檢查；regex 要限整字，避免擋到正常句子。"
+ },
+ "data-8": {
+  "id": "data-8",
+  "verdict": "confirmed",
+  "evidence": "house-tax-may deadline 是 fixed_annual 5/1～5/31，extra_lines=null；自住稅率 3 月 22 日前申請/設籍只在 deadline.note 與 summary 內文，頂端「申請期限」卡只顯示 2027/5/31 截止。",
+  "root_cause": "research/topics 內 house-tax-may 的 deadline.extra_lines 沒填；CLAUDE.md 規則要求其他期限放 extra_lines。提醒預設值來自 reminderPreset 的 state.date（5/31），沒有 3/22。",
+  "fix": "research 中 house-tax-may 加 deadline.extra_lines：[{label:\"自住稅率申請\",text:\"每年 3/22 前辦妥戶籍並申請（遇假日順延，115 年為 3/23）；沒申請者按非自住稅率\"}]。再 data:build。不需改程式；先確認 AddReminderButton 可手選日期。",
+  "effort": "S",
+  "risk": "文字寫「每年 3/22（遇假日順延）」，不要寫死 2027 日期，除非有官方來源。"
+ },
+ "data-9": {
+  "id": "data-9",
+  "verdict": "confirmed",
+  "evidence": "house-tax-may 與 income-tax-longterm-care-deduction 的 topic 都是 income-tax-2026，同主題共 9 項；頁底「相關補助」各取同主題前 4 個（資料順序）：road-maintenance-fee-july、income-tax-preschool-deduction、land-value-tax-november、vehicle-license-tax-april，與頁面主題無關。",
+  "root_cause": "src/lib/subsidy/data.ts:52-58 getRelatedSubsidies 只比 topic 再比 category，topic 是研究批次檔名（income-tax-2026），不是語意主題，然後直接 slice(0,4)。",
+  "fix": "data.ts getRelatedSubsidies 在同主題內加排序：先 related_calculator 相同、再 agency 相同、再 deadline.start_month 相同，最後才是資料順序；house-tax-may 因此排到地價稅、牌照稅。不要改 research topic。",
+  "effort": "S",
+  "risk": "排序規則要穩定（同分保持原順序）；補 data 測試：house-tax-may 的前 4 個不含 income-tax-preschool-deduction。"
+ },
+ "data-10": {
+  "id": "data-10",
+  "verdict": "needs_decision",
+  "evidence": "tpass-commuter-pass-2026 conditions 全是 null，只有 other=「無資格限制；部分方案以設籍地分價」，category=energy_transport，kind=benefit。results.ts:112-117 規則：eligible 但 matched 為空 → situational（遇到才用得上）。金額欄 min 150、max 2300、unit 元/30日，headline 是票價不是補助額；頁面是長價格表。",
+  "root_cause": "src/lib/subsidy/results.ts:112-117（沒有可比對條件一律 situational）；research/topics/energy-appliance-vehicle.json 的 TPASS amount 用票價範圍填 min/max。這是分類規則的邊界案例，不是錯字。",
+  "fix": "兩個選項。A：資料加一個布林 universal（任何人皆可），toRow 對 universal 且 eligible 歸 match 並顯示「任何人都能買」。B：維持 situational，amount.text 寫成通勤省下的差額、min/max 設 null，避免把票價當補助。",
+  "effort": "M",
+  "risk": "A 要動 types.ts、build 驗證與測試，且會讓「相符」數字變多（全國通用的敬老卡、TPASS 都算相符），要先決定人人皆可算不算相符。B 只改資料，但通勤族仍看不到。"
+ },
+ "copy-1": {
+  "id": "copy-1",
+  "verdict": "confirmed",
+  "evidence": "勞保紓困貸款頁按鈕「用「複利計算機」算看看」連 /finance/compound-interest/。該貸款前6個月只付利息、第7個月起本息攤還，複利計算機算不出月付。nhi-premium-subsidy-unemployed 摘要寫「不用另外申請」，按鈕仍是「前往官方申請頁」，連 https://www.bli.gov.tw/ 首頁。育兒津貼卡標題「今年出生的寶寶，12/31 前送育兒津貼」已重現。",
+  "root_cause": "research/topics/labor-benefits.json:118 related_calculator 設成 compound-interest；src/lib/subsidy/reminderPreset.ts:70 applyLinkLabel 只分「現在去申請」與「前往官方申請頁」，沒有不用申請的情形；標題在 research/overrides.json:566。",
+  "fix": "(1) labor-benefits.json:118 改 \"mortgage\"（MortgageCalculator.tsx 有寬限期），跑 data:build。(2) 不用申請的項目：types.ts 加選填 apply_label，build-data.mjs 帶過去，page.tsx:213 優先用它，nhi-premium-subsidy-unemployed 設「看勞保局說明」。(3) 年底卡標題見 copy-7。",
+  "effort": "S",
+  "risk": "apply_label 要補 types、build-data 白名單（build-data.mjs:87）與 dataset 測試；related_calculator 已有測試保證 slug 存在。"
+ },
+ "copy-2": {
+  "id": "copy-2",
+  "verdict": "confirmed",
+  "evidence": "app 內沒有詞彙解釋元件（grep Glossary 無結果）；「設籍」「排富」「準公共」「扣除額」直接出現在 eligibility 與試算提示（CheckWizard.tsx:35）。成長津貼 summary 前半講方案內容，後半才說「沒有寫申請方式」，FAQ 與 pitfalls 講「三讀」「不予副署」「權力分立」。嚴重度偏 minor：多數詞是官方用語，且該頁已寫「不是這項津貼的法源」。",
+  "root_cause": "資料文字照條文抄，沒有白話層；成長津貼 summary 先講方案、最後才講還不能領（research/ 該項 summary）。",
+  "fix": "成長津貼：summary 第一句改「目前還不能領：申請方式、開始日期、受理單位都還沒公告」，三讀與副署爭議移到 FAQ，pitfalls 留一句。其餘詞：在 eligibility/amount 原句後括號補白話（設籍＝戶口登記在該地；排富＝有所得上限）。先不做詞彙元件。",
+  "effort": "M",
+  "risk": "改文字要保留 sources；成長津貼數字與日期不能動，改完跑 data:build 與 dataset 測試。"
+ },
+ "copy-3": {
+  "id": "copy-3",
+  "verdict": "confirmed",
+  "evidence": "高雄市、41歲、月收入3萬、中低收、租屋：中央租金補貼、高雄育兒租補、中央社宅申請、自購住宅利息補貼、社宅包租代管 5 列都顯示「要確認：全家所得或財產有沒有超過門檻，金額在項目頁」。高雄育兒租補金額列「一次性：1 名 12 歲以下子女 4,000 元、2 名…」被截斷。",
+  "root_cause": "src/lib/subsidy/results.ts:248-250 shortUnknown 把所有「所得或財產門檻：」開頭的 unknown 換成同一句。",
+  "fix": "在 reasonLine 的 check 分支，優先用每項自己的一句提示：research 新增選填 check_hint（例如「要先領中央租補」「中低收有加成」），results.ts 有 check_hint 就用它，沒有才退回 shortUnknown。先補這 5 項。",
+  "effort": "M",
+  "risk": "一列只有兩行空間，文字要短；results.test.ts 有 shortUnknown 斷言要改；新欄位要進 build-data 白名單。"
+ },
+ "copy-4": {
+  "id": "copy-4",
+  "verdict": "confirmed",
+  "evidence": "試算選有勞保後，列「健保費勞保費繳款期限」顯示「對象：健保第一類（受僱者、雇主等）：自付保費由投保單位扣繳，次月底前連同單位負擔部分一起繳給健保署。」，沒提職業工會。",
+  "root_cause": "src/lib/subsidy/results.ts:266 situational 列取 eligibility[0] 當對象；該項 eligibility[0]（research/topics/annual-calendar-2026-2027.json:885 一帶）只寫受僱者。",
+  "fix": "改該項 eligibility 第一條為合併句：「受僱者由投保單位扣繳；職業工會、農漁會會員按月向工會繳，次月底前繳清」，原細分條保留在後面。若 overrides.json:1168 有覆蓋同欄位，一起改。",
+  "effort": "S",
+  "risk": "只改文字；保留各類的 sources，列上兩行要放得下。"
+ },
+ "copy-5": {
+  "id": "copy-5",
+  "verdict": "needs_decision",
+  "evidence": "網頁版 /finance/income-tax/ 的「報稅之外」有「查看接案報價模板包」連 /templates/freelance-pricing（頁面標價 Lite NT$299、Pro NT$499）；首頁與關於頁寫「不接廣告」。app 版重現不出來：income-tax、overtime、insurance、paint 的模板連結都不可見，qa:native 第 16 節也驗證 app 內沒有導購。",
+  "root_cause": "src/app/finance/income-tax/page.tsx:69-77 nextStepCta 寫死接案模板；網頁版刻意保留推廣（scripts/qa/native-sim.cjs:1130 註解）。",
+  "fix": "選項 A：不動，網頁版文案改成「不接第三方廣告」。選項 B：income-tax 與 overtime 的 nextStepCta 改成站內計算機，模板推廣只留在接案相關頁。",
+  "effort": "S",
+  "risk": "A：「不接廣告」也用在商店文案，網頁版與 app 版要分開寫。B：少了模板導流，是產品取捨。"
+ },
+ "copy-6": {
+  "id": "copy-6",
+  "verdict": "confirmed",
+  "evidence": "/about/ 資料來源清單同時有「交通部公路局及各區監理所（站）」與「交通部公路局各區監理所（站）」，另有「台北市政府都市發展局」與「臺北市政府教育局」。敬老卡頁標題「台北」、內文「臺北市」，並用「115年7月1日」「2026/12/31」。",
+  "root_cause": "src/app/about/page.tsx:17 用 Set 去重，但資料 agency 字串本身不一致：research/topics/income-tax-2026.json:975、annual-calendar-2026-2027.json:303/576 寫法不同；rent-subsidy-central.json:284 寫「台北市政府」，正式名稱是「臺北市」。民國與西元並用來自引用官方公告原文。",
+  "fix": "income-tax-2026.json:975 改「交通部公路局各區監理所（站）」，rent-subsidy-central.json:284 改「臺北市政府都市發展局」，再 data:build。紀年不處理：條文引用保留民國，期限欄位已用西元。",
+  "effort": "S",
+  "risk": "agency 字串若被篩選或測試比對要先 grep；「台北市」作縣市選項值不要動。"
+ },
+ "copy-7": {
+  "id": "copy-7",
+  "verdict": "confirmed",
+  "evidence": "1 歲孩子的家長開 childcare-allowance-0-2（今天 2026-11-21），頂端卡標題「今年出生的寶寶，12/31 前送育兒津貼」，第一行只講今年出生。依作業要點第六點第三款，去年出生未送的孩子，12/31 前送溯自今年 1 月，1 月後才送就從明年 1 月起算，同樣受 12/31 影響，標題卻把他們排除。",
+  "root_cause": "research/overrides.json:566 的 year_end_notice.title 與 lines[0] 只寫今年出生。",
+  "fix": "改 overrides.json:566：title「還沒送育兒津貼的 2 歲以下孩子，12/31 前送」；lines 第一行「孩子今年出生：12/31 前送，從出生月份起算」，新增一行「孩子去年出生、還沒送：12/31 前送，津貼從今年 1 月起算；1 月後才送，今年的月份不補」。保留 sources。",
+  "effort": "S",
+  "risk": "notice.test 不依賴文字；新增句子要對應要點第六點第三款，data:build 會擋沒有來源的規則。"
+ }
+}
