@@ -129,6 +129,11 @@ function validateItem(item, origin) {
   check(!(dl.start_year && dl.end_year && dl.start_year > dl.end_year), `${where}: deadline.start_year 比 end_year 晚`);
   for (const k of ["min", "max"]) check(item.amount?.[k] == null || typeof item.amount[k] === "number", `${where}: amount.${k} 要是數字或 null`);
   for (const k of ["name", "summary", "agency"]) check(typeof item[k] === "string" && item[k].trim() !== "", `${where}: ${k} 是空的`);
+  check(
+    item.verification_summary == null ||
+      (typeof item.verification_summary === "string" && !/\b(?:fixed_annual|start_year|end_year|overrides)\b/i.test(item.verification_summary)),
+    `${where}: verification_summary 會顯示給使用者，維護筆記請放 overrides.json 的 _why`,
+  );
   check(Array.isArray(item.eligibility) && item.eligibility.every((e) => typeof e === "string"), `${where}: eligibility 要是字串陣列`);
   check(item.conditions?.low_income == null || ["low", "mid_low", "either"].includes(item.conditions.low_income), `${where}: conditions.low_income 只能是 low／mid_low／either`);
   for (const k of ["min_age", "max_age", "child_age_min", "child_age_max", "income_limit_value"]) {

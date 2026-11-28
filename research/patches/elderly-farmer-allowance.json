@@ -1,0 +1,24 @@
+{
+  "id": "elderly-farmer-allowance",
+  "verdict": "confirmed",
+  "verified_at": "2026-11-28",
+  "checked": [
+    {
+      "field": "amount（勞保局現行核付金額）",
+      "value_in_data": "全額每月 8,110 元，半額每月 4,055 元。",
+      "official_value": "勞保局核付標準列自 113 年 1 月起全額 8,110 元、半額 4,055 元。",
+      "match": true,
+      "source_url": "https://www.bli.gov.tw/0019439.html"
+    },
+    {
+      "field": "faqs（立法院通過調高的金額）",
+      "value_in_data": "115 年 11 月 6 日三讀通過每月 15,000 元的修正案。",
+      "official_value": "農業部同日說明，立法院三讀通過每月 1 萬 5,000 元。",
+      "match": true,
+      "source_url": "https://www.moa.gov.tw/theme_data.php?id=10345&sub_theme=agri&theme=news"
+    }
+  ],
+  "corrections": [],
+  "official_url_ok": true,
+  "summary": "勞保局目前列出的全額是 8,110 元，半額是 4,055 元。津貼調整後的實際發放金額、施行日及補發方式以勞保局公告為準。"
+}
