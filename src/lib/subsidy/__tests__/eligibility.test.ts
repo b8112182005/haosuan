@@ -97,6 +97,13 @@ describe("evaluate", () => {
     expect(evaluate(s, { ...renter, city: "新北市" }).verdict).toBe("eligible");
   });
 
+  it("縣市未列在整理範圍時，提示可詢問的機關", () => {
+    const s = makeSubsidy({ conditions: { cities: ["台北市", "新北市"] } });
+    const result = evaluate(s, { ...renter, city: "屏東縣" });
+    expect(result.verdict).toBe("maybe");
+    expect(result.unknown).toEqual(["資料只整理了台北市、新北市；屏東縣是否辦理，請問縣市政府社會處（局）或戶籍地的鄉鎮市區公所"]);
+  });
+
   it("子女年齡範圍：有 1 歲小孩符合 0～2 歲，不符合 2～6 歲", () => {
     const parent: Profile = { ...renter, hasChildren: true, childrenAges: [1] };
     expect(evaluate(makeSubsidy({ conditions: { has_children: true, child_age_max: 2 } }), parent).verdict).toBe("eligible");
@@ -292,6 +299,28 @@ describe("evaluate：精靈沒有問的身分", () => {
   });
 });
 
+describe("evaluate：已詢問的身分（identity_any）", () => {
+  it.each([
+    ["indigenous", "isIndigenous", "原住民"],
+    ["farmer", "isFarmer", "農保或漁會甲類會員"],
+  ] as const)("%s 身分按回答列為相符、不符或待確認", (identity, field, label) => {
+    const s = makeSubsidy({ conditions: { identity_any: [identity], special_identity: label } });
+    const yes = evaluate(s, { ...renter, [field]: true });
+    expect(yes).toMatchObject({ verdict: "eligible", matched: [label], unknown: [] });
+    expect(evaluate(s, { ...renter, [field]: false }).verdict).toBe("not_eligible");
+    const unanswered = evaluate(s, renter);
+    expect(unanswered.verdict).toBe("maybe");
+    expect(unanswered.unknown[0]).toContain(label);
+  });
+
+  it("有任一身分就相符；全答否才排除", () => {
+    const s = makeSubsidy({ conditions: { identity_any: ["indigenous", "farmer"] } });
+    expect(evaluate(s, { ...renter, isIndigenous: false, isFarmer: true }).matched).toEqual(["農保或漁會甲類會員"]);
+    expect(evaluate(s, { ...renter, isIndigenous: false, isFarmer: null }).verdict).toBe("maybe");
+    expect(evaluate(s, { ...renter, isIndigenous: false, isFarmer: false }).verdict).toBe("not_eligible");
+  });
+});
+
 describe("evaluate：特定身分的年齡放寬（lower_age_for）", () => {
   const card = makeSubsidy({ conditions: { min_age: 65, lower_age_for: { age: 55, who: "原住民" } } });
 
@@ -309,6 +338,20 @@ describe("evaluate：特定身分的年齡放寬（lower_age_for）", () => {
     const r = evaluate(card, { ...renter, age: 65 });
     expect(r.verdict).toBe("eligible");
     expect(r.unknown).toEqual([]);
+  });
+
+  it("已填原住民身分時，按身分套用原住民或一般門檻", () => {
+    const yes = evaluate(card, { ...renter, age: 55, isIndigenous: true });
+    expect(yes).toMatchObject({ verdict: "eligible", matched: ["原住民 55 歲以上"], unknown: [] });
+    expect(evaluate(card, { ...renter, age: 54, isIndigenous: true }).verdict).toBe("not_eligible");
+    expect(evaluate(card, { ...renter, age: 55, isIndigenous: false }).verdict).toBe("not_eligible");
+  });
+
+  it("原住民和其他身分都可放寬，答非原住民者仍可核對其他身分", () => {
+    const s = makeSubsidy({ conditions: { min_age: 65, max_age: 74, lower_age_for: { age: 55, who: "原住民，以及部分縣市的低收、中低收入戶" } } });
+    expect(evaluate(s, { ...renter, age: 58, isIndigenous: true }).verdict).toBe("eligible");
+    expect(evaluate(s, { ...renter, age: 58, isIndigenous: false }).verdict).toBe("maybe");
+    expect(evaluate(s, { ...renter, age: 75, isIndigenous: true }).verdict).toBe("not_eligible");
   });
 
   it("其他條件確定不符時，年齡放寬不會把結果拉回可能符合", () => {

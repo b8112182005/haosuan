@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { ACTIVE_SUBSIDY_INDEX } from "@/lib/subsidy/index-data";
 import { TAIWAN_CITIES } from "@/lib/subsidy/types";
 import {
   EMPTY_PROFILE,
+  PROFILE_MAX_AGE,
+  PROFILE_MAX_MONTHLY_INCOME,
   PROFILE_STEPS,
   loadProfile,
   peekProfile,
   saveProfile,
   clearProfile,
+  loadProfileDraft,
+  saveProfileDraft,
+  clearProfileDraft,
   unansweredSteps,
   type Profile,
   type ProfileStep,
@@ -25,24 +30,24 @@ const STEPS = PROFILE_STEPS;
 const STEP_TITLES: Record<Step, string> = {
   city: "你住在哪個縣市？",
   age: "你幾歲？",
-  income: "你每個月的收入大約多少？",
+  income: "你本人的每月收入大約多少？",
   housing: "目前住的狀況？",
   family: "家庭狀況",
   status: "有沒有下列身分？",
   vehicle: "名下有車嗎？",
 };
 const STEP_HINTS: Record<Step, string> = {
-  city: "多數地方加碼補助看「設籍」縣市；租金補貼看「居住」縣市。先填你實際住的地方。",
+  city: "填戶籍所在的縣市。租金補貼看租屋處的縣市，兩地不同可以各試一次。",
   age: "年齡影響青年、長者與育兒相關補助。",
-  income: "填稅前月收入（薪資單上的應發金額）。只在你的手機上比對，不會上傳。",
+  income: "只填你本人的稅前月收入，不含配偶與家人。要看全家所得的補助會請你自己核對。",
   housing: "租金補貼要租屋；新青安與自購利息補貼要名下無房。",
   family: "子女年齡決定育兒津貼、托育補助、幼兒學前扣除額。",
-  status: "勾選有的就好；不確定可以先略過，結果會標成「要再確認」。",
+  status: "每個身分都可以選「有」或「沒有」。不確定可以先略過。",
   vehicle: "機車汰舊換新、牌照稅、燃料費提醒會用到。",
 };
 
 const INCOME_CHIPS = [25000, 30000, 36000, 42000, 50000, 60000, 80000];
-const AGE_CHIPS = [20, 25, 30, 35, 40, 45, 55, 65];
+const AGE_CHIPS = [20, 25, 30, 35, 40, 45, 55, 65, 70, 75, 80, 85];
 
 export default function CheckWizard() {
   const today = useToday();
@@ -52,60 +57,99 @@ export default function CheckWizard() {
   const [stepIndex, setStepIndex] = useState(0);
   const [mode, setMode] = useState<"loading" | "wizard" | "results">(() => {
     const known = peekProfile();
-    return known === undefined ? "loading" : known ? "results" : "wizard";
+    return known ? "results" : "loading";
   });
   // 從結果頁按「修改條件」進來的：這時第 1 題按返回鍵要回結果頁，而不是離開試算
   const [editing, setEditing] = useState(false);
   // 從「補答」進來的：下一題只跳到還沒回答的題目，不用把答過的 7 題再走一遍
   const [filling, setFilling] = useState(false);
+  const [focusResults, setFocusResults] = useState(false);
   const cityTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const draftProfile = useRef(profile);
+  const saving = useRef(false);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const stepHeadingId = useId();
+  const focusStep = useRef(false);
 
-  // 上次填過就直接顯示結果（條件還能改）。已經讀過一次就不用再讀
+  // 有正式條件就直接顯示結果；沒有才回到上次沒填完的那一題。
   useEffect(() => {
-    if (peekProfile() !== undefined) return;
     let alive = true;
-    loadProfile().then((saved) => {
+    void (async () => {
+      const saved = await loadProfile();
       if (!alive) return;
       if (saved) {
+        draftProfile.current = saved;
         setProfile(saved);
         setMode("results");
-      } else {
-        setMode("wizard");
+        return;
       }
-    });
+      const draft = await loadProfileDraft();
+      if (!alive) return;
+      if (draft) {
+        draftProfile.current = draft.profile;
+        setProfile(draft.profile);
+        setStepIndex(draft.step);
+      }
+      setMode("wizard");
+    })();
     return () => {
       alive = false;
     };
   }, []);
 
   useEffect(() => () => clearTimeout(cityTimer.current), []);
+  useEffect(() => {
+    if (mode !== "wizard" || !focusStep.current) return;
+    focusStep.current = false;
+    stepHeading.current?.focus({ preventScroll: true });
+  }, [mode, stepIndex]);
 
   const step = STEPS[stepIndex];
-  const update = (patch: Partial<Profile>) => setProfile((p) => ({ ...p, ...patch }));
+  const update = (patch: Partial<Profile>) => {
+    if (saving.current) return;
+    const next = { ...draftProfile.current, ...patch };
+    draftProfile.current = next;
+    setProfile(next);
+    void saveProfileDraft(next, stepIndex);
+  };
 
   // 換題一律捲到最上面：縣市題選到最下面的選項再按下一題，下一題的標題會在畫面上方看不到
   const goTo = (index: number) => {
     clearTimeout(cityTimer.current);
-    setStepIndex(Math.min(STEPS.length - 1, Math.max(0, index)));
+    if (saving.current) return;
+    const nextIndex = Math.min(STEPS.length - 1, Math.max(0, index));
+    if (nextIndex === stepIndex) return;
+    focusStep.current = true;
+    setStepIndex(nextIndex);
+    void saveProfileDraft(draftProfile.current, nextIndex);
     window.scrollTo({ top: 0 });
   };
 
   const finish = async () => {
+    if (saving.current) return;
+    saving.current = true;
     // 剛選完縣市就按「直接看結果」時，250ms 的自動跳題還沒觸發：不清掉的話結果頁會被它捲回最上面
     clearTimeout(cityTimer.current);
     // 條件變了，上次選的分類、展開的區塊、捲動位置都對不上新的清單
     resetResultsView();
-    await saveProfile(profile);
+    await Promise.all([saveProfile(draftProfile.current), clearProfileDraft()]);
+    saving.current = false;
     setEditing(false);
     setFilling(false);
+    setFocusResults(true);
     setMode("results");
     window.scrollTo({ top: 0 });
   };
 
   const reset = async () => {
+    if (saving.current) return;
+    saving.current = true;
     clearTimeout(cityTimer.current);
     resetResultsView();
-    await clearProfile();
+    await Promise.all([clearProfile(), clearProfileDraft()]);
+    saving.current = false;
+    draftProfile.current = EMPTY_PROFILE;
+    focusStep.current = true;
     setProfile(EMPTY_PROFILE);
     setStepIndex(0);
     setEditing(false);
@@ -115,17 +159,20 @@ export default function CheckWizard() {
   };
 
   const startEdit = (target?: ProfileStep, options?: { fill?: boolean }) => {
+    if (saving.current) return;
     // 什麼都沒填的人從結果頁按「開始填」是第一次填，不是修改：照第一次填的走法（縣市選完自動到下一題、
     // 主要按鈕是「下一題」），不要給他「修改條件」和三顆按鈕
     const nothingAnswered = unansweredSteps(profile).length === STEPS.length;
     setStepIndex(target ? Math.max(0, STEPS.indexOf(target)) : 0);
     setEditing(!nothingAnswered);
     setFilling(!nothingAnswered && options?.fill === true);
+    focusStep.current = true;
     setMode("wizard");
     window.scrollTo({ top: 0 });
   };
 
   const pickCity = (city: string) => {
+    if (saving.current) return;
     update({ city });
     // 修改模式不自動跳：使用者可能只是來換縣市，接著要按「看結果」
     if (editing) return;
@@ -163,7 +210,7 @@ export default function CheckWizard() {
   }
 
   if (mode === "results") {
-    return <CheckResults profile={profile} evaluations={evaluations} onEdit={startEdit} onReset={reset} />;
+    return <CheckResults profile={profile} evaluations={evaluations} focusHeading={focusResults} onEdit={startEdit} onReset={reset} />;
   }
 
   return (
@@ -171,7 +218,7 @@ export default function CheckWizard() {
       {/* 進度 */}
       <div className="mb-5">
         <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-          <span>第 {stepIndex + 1} / {STEPS.length} 題</span>
+          <span aria-live="polite">第 {stepIndex + 1} / {STEPS.length} 題</span>
           {/* 修改模式底下已有「看結果」：再放一個「直接看結果」會有兩顆去同一處的按鈕，改成標示目前在改條件 */}
           {editing ? (
             <span>修改條件</span>
@@ -186,12 +233,12 @@ export default function CheckWizard() {
         </div>
       </div>
 
-      <h2 className="text-xl font-bold">{STEP_TITLES[step]}</h2>
+      <h2 ref={stepHeading} id={stepHeadingId} tabIndex={-1} className="text-xl font-bold">{STEP_TITLES[step]}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{STEP_HINTS[step]}</p>
 
       <div className="mt-5 space-y-4">
         {step === "city" && (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div role="group" aria-labelledby={stepHeadingId} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {TAIWAN_CITIES.map((c) => (
               <Choice key={c} active={profile.city === c} onClick={() => pickCity(c)}>
                 {c}
@@ -207,12 +254,12 @@ export default function CheckWizard() {
               value={profile.age}
               onChange={(v) => update({ age: v })}
               min={0}
-              max={120}
+              max={PROFILE_MAX_AGE}
               placeholder="例如 32"
               onEnter={next}
               enterHint={enterGoesNext ? "next" : "done"}
             />
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-labelledby={stepHeadingId} className="flex flex-wrap gap-2">
               {AGE_CHIPS.map((a) => (
                 <Choice key={a} small active={profile.age === a} onClick={() => update({ age: a })}>
                   {a} 歲
@@ -225,17 +272,17 @@ export default function CheckWizard() {
         {step === "income" && (
           <>
             <NumberField
-              label="每月收入（元，稅前）"
+              label="本人每月收入（元，稅前）"
               value={profile.monthlyIncome}
               onChange={(v) => update({ monthlyIncome: v })}
               min={0}
-              max={10_000_000}
+              max={PROFILE_MAX_MONTHLY_INCOME}
               step={1000}
               placeholder="例如 38000"
               onEnter={next}
               enterHint={enterGoesNext ? "next" : "done"}
             />
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-labelledby={stepHeadingId} className="flex flex-wrap gap-2">
               {INCOME_CHIPS.map((n) => (
                 <Choice key={n} small active={profile.monthlyIncome === n} onClick={() => update({ monthlyIncome: n })}>
                   {n.toLocaleString("zh-TW")}
@@ -303,6 +350,8 @@ export default function CheckWizard() {
             <Toggle label="領有身心障礙證明" value={profile.isDisabled} onChange={(v) => update({ isDisabled: v })} />
             <Toggle label="在學學生" value={profile.isStudent} onChange={(v) => update({ isStudent: v })} />
             <Toggle label="目前沒有工作（待業或失業）" value={profile.isUnemployed} onChange={(v) => update({ isUnemployed: v })} />
+            <Toggle label="原住民" value={profile.isIndigenous} onChange={(v) => update({ isIndigenous: v })} />
+            <Toggle label="農保或漁會甲類會員" value={profile.isFarmer} onChange={(v) => update({ isFarmer: v })} />
             <Field label="低收入戶／中低收入戶資格">
               <div className="grid grid-cols-3 gap-2">
                 <Choice active={profile.lowIncome === "none"} onClick={() => update({ lowIncome: "none" })}>都不是</Choice>
@@ -314,7 +363,7 @@ export default function CheckWizard() {
         )}
 
         {step === "vehicle" && (
-          <div className="grid grid-cols-2 gap-2">
+          <div role="group" aria-labelledby={stepHeadingId} className="grid grid-cols-2 gap-2">
             <Choice active={profile.ownsVehicle === "none"} onClick={() => update({ ownsVehicle: "none" })}>沒有</Choice>
             <Choice active={profile.ownsVehicle === "scooter"} onClick={() => update({ ownsVehicle: "scooter" })}>機車</Choice>
             <Choice active={profile.ownsVehicle === "car"} onClick={() => update({ ownsVehicle: "car" })}>汽車</Choice>
@@ -403,9 +452,10 @@ function Choice({ active, onClick, children, small }: { active: boolean; onClick
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const labelId = useId();
   return (
-    <div>
-      <p className="mb-2 text-sm font-medium">{label}</p>
+    <div role="group" aria-labelledby={labelId}>
+      <p id={labelId} className="mb-2 text-sm font-medium">{label}</p>
       {children}
     </div>
   );
@@ -462,9 +512,10 @@ function NumberField({
 }
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean | null; onChange: (v: boolean) => void }) {
+  const labelId = useId();
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
-      <span className="min-w-0 flex-1 text-sm">{label}</span>
+    <div role="group" aria-labelledby={labelId} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+      <span id={labelId} className="min-w-0 flex-1 text-sm">{label}</span>
       {/* whitespace-nowrap：320 寬時「沒有」會折成兩行 */}
       <div className="flex shrink-0 gap-1">
         <button

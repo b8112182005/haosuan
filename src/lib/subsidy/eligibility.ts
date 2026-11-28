@@ -1,4 +1,4 @@
-import type { ConditionExceptionKey, SubsidyConditions, SubsidySummary } from "./types";
+import type { ConditionExceptionKey, SubsidyConditions, SubsidyIdentity, SubsidySummary } from "./types";
 import type { Profile } from "./profile";
 import { resolveSubsidyDeadline, type LocalDate } from "./deadline";
 
@@ -32,9 +32,17 @@ export interface Evaluation<S extends SubsidySummary = SubsidySummary> {
    * 這種項目多數人用不到（在職的人看到失業給付），結果頁把它收在分類最後，不和要核對所得的項目排在一起。
    */
   excepted: number;
+  /** 還沒確認適用的特殊身分，結果頁會把這類項目收成一行。 */
+  identityUnknown: boolean;
+  /** 本人月收入超過單人門檻上限，但仍可用全家所得核對資格。 */
+  overPickIncomeCap: boolean;
 }
 
 const fmt = (n: number) => n.toLocaleString("zh-TW");
+const IDENTITIES: Record<SubsidyIdentity, { field: "isIndigenous" | "isFarmer"; label: string }> = {
+  indigenous: { field: "isIndigenous", label: "原住民" },
+  farmer: { field: "isFarmer", label: "農保或漁會甲類會員" },
+};
 
 /**
  * 記錄一條「確定不符」。條文對這個條件另有例外（conditions.exceptions）時，
@@ -198,11 +206,18 @@ function checkAge(c: SubsidyConditions, p: Profile, out: Evaluation, fail: Fail)
     out.matched.push(label);
     return;
   }
-  // 「一般 65 歲、原住民 55 歲」這類放寬：精靈沒問身分，年齡落在兩個門檻之間的人不能直接排除
+  // 只有條文列的身分能套用放寬；如果還有試算沒問的其他身分，保留人工核對。
   const alt = c.lower_age_for;
   if (alt && min != null && p.age < min && p.age >= alt.age && (max == null || p.age <= max)) {
-    out.unknown.push(`一般要滿 ${min} 歲；${alt.who}滿 ${alt.age} 歲就適用，請自行確認是否符合`);
-    return;
+    const who = alt.who.trim();
+    if (who.startsWith("原住民") && p.isIndigenous === true) {
+      out.matched.push(max == null ? `原住民 ${alt.age} 歲以上` : `原住民 ${alt.age}～${max} 歲`);
+      return;
+    }
+    if (who !== "原住民" || p.isIndigenous !== false) {
+      out.unknown.push(`一般要滿 ${min} 歲；${alt.who}滿 ${alt.age} 歲就適用，請自行確認是否符合`);
+      return;
+    }
   }
   // 給兒少的項目（文化幣、HPV 疫苗、學生補助）：家長查詢時，子女在範圍內就值得看
   if (max != null && max <= 22) {
@@ -273,13 +288,51 @@ function checkMustNot(
   else out.matched.push(labels.ok);
 }
 
+function checkIdentity(c: SubsidyConditions, p: Profile, out: Evaluation) {
+  const special = c.special_identity?.trim();
+  const identities = Array.isArray(c.identity_any)
+    ? c.identity_any.filter((key) => key === "indigenous" || key === "farmer").map((key) => IDENTITIES[key])
+    : [];
+  if (identities.length === 0) {
+    if (special) {
+      out.unknown.push(`限${special}：這一題 app 沒有問，請自行確認`);
+      out.identityUnknown = true;
+    }
+    return;
+  }
+
+  const matched = identities.filter(({ field }) => p[field] === true);
+  if (matched.length > 0) {
+    out.matched.push(...matched.map(({ label }) => label));
+    return;
+  }
+  const labels = identities.map(({ label }) => label).join("或");
+  if (identities.every(({ field }) => p[field] === false)) {
+    out.failed.push(`限${labels}，你填的身分不符`);
+    return;
+  }
+  out.unknown.push(`限${special || labels}：你沒填這個身分，請自行確認`);
+  out.identityUnknown = true;
+}
+
 /**
  * today 有給的時候，申請期限已過的項目（有 end_year 而且過了、或期限型別是 ended）直接判不符合：
  * 內建資料要等發新版 app 才會換掉，過期的項目不能一直掛在「條件相符」。
  */
 export function evaluate<S extends SubsidySummary>(subsidy: S, profile: Profile, today?: LocalDate): Evaluation<S> {
-  const out: Evaluation<S> = { subsidy, verdict: "maybe", matched: [], failed: [], unknown: [], notes: [], excepted: 0 };
   const c = subsidy.conditions ?? {};
+  const cap = c.pick_income_cap;
+  const out: Evaluation<S> = {
+    subsidy,
+    verdict: "maybe",
+    matched: [],
+    failed: [],
+    unknown: [],
+    notes: [],
+    excepted: 0,
+    identityUnknown: false,
+    overPickIncomeCap: typeof cap === "number" && profile.monthlyIncome != null && profile.monthlyIncome > cap,
+  };
   const exceptions = c.exceptions ?? {};
   const fail: Fail = (field, text) => {
     const note = exceptions[field]?.trim();
@@ -309,7 +362,7 @@ export function evaluate<S extends SubsidySummary>(subsidy: S, profile: Profile,
   } else if (c.cities && c.cities.length > 0) {
     if (!profile.city) out.unknown.push(`各縣市辦法不同（已整理：${c.cities.join("、")}），你沒填縣市`);
     else if (c.cities.includes(profile.city)) out.matched.push(`${profile.city}有辦理`);
-    else out.unknown.push(`資料只整理了${c.cities.join("、")}；${profile.city}是否辦理要問當地政府`);
+    else out.unknown.push(`資料只整理了${c.cities.join("、")}；${profile.city}是否辦理，請問縣市政府社會處（局）或戶籍地的鄉鎮市區公所`);
   }
 
   checkAge(c, profile, out, fail);
@@ -361,10 +414,7 @@ export function evaluate<S extends SubsidySummary>(subsidy: S, profile: Profile,
   checkIncome(c, profile, out, fail);
   checkVehicle(c, profile, out, fail);
 
-  // 精靈沒有問的身分：無法確認，但也不能當成「條件相符」（否則老農津貼會出現在每個長者的相符清單）
-  if (c.special_identity && c.special_identity.trim()) {
-    out.unknown.push(`限${c.special_identity.trim()}：這一題 app 沒有問，請自行確認`);
-  }
+  checkIdentity(c, profile, out);
 
   // 每個申請人都要符合、但試算沒問的硬條件（年資、車齡、非自願離職）：不寫出來的話，27 歲的人會看到
   // 要勞保年資 15 年的紓困貸款「條件相符」

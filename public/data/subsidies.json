@@ -1,7 +1,7 @@
 {
-  "version": "2026-11-19",
-  "generated_at": "2026-11-18T23:51:48.248Z",
-  "hash": "bb08b30a98bf4eab",
+  "version": "2026-11-28",
+  "generated_at": "2026-11-28T15:50:24.212Z",
+  "hash": "6e32b850e6fb816e",
   "items": [
     {
       "id": "rent-subsidy-central-300b",
@@ -56,6 +56,7 @@
         "owns_vehicle": null,
         "cities": null,
         "other": "租屋處須具房屋稅籍且已保存登記（或有合法建物證明），住家用稅率或登記用途含「住」等字樣；每月租金不超過縣市租金上限（台北 55,000、新北／桃園／台中／新竹 45,000、台南／高雄 40,000、其餘 39,000 元）；租約承租人須為申請人，房東不得為家庭成員或直系親屬；不可同時領社宅、包租代管或其他租金補貼。",
+        "pick_income_cap": 72604,
         "exceptions": {
           "no_home_ownership": "持有未滿 40 平方公尺、其他共有人不是家庭成員的共有房屋，視為沒有自有房屋",
           "age": "安置結束無法返家，或由外籍、陸港澳人士監護的未成年人可以申請"
@@ -339,6 +340,7 @@
         ]
       },
       "year_end_notice": null,
+      "check_hint": "按租屋地核對全家每人每月平均所得",
       "kind": "benefit"
     },
     {
@@ -1078,6 +1080,7 @@
       "verification_summary": null,
       "late_consequence": null,
       "year_end_notice": null,
+      "check_hint": "一般房客要查各地所得與房產規定",
       "kind": "benefit"
     },
     {
@@ -1274,6 +1277,7 @@
       "verification_summary": null,
       "late_consequence": null,
       "year_end_notice": null,
+      "check_hint": "依各案核對全家所得、財產及有無自有住宅",
       "kind": "benefit"
     },
     {
@@ -1526,6 +1530,9 @@
         "owns_vehicle": null,
         "cities": null,
         "other": "須具原住民身分。租金補貼類要有租約；建購及修繕要自有住宅且全家無其他自有住宅。縣市原住民租屋補貼與300億租金補貼多數不能重複領。",
+        "identity_any": [
+          "indigenous"
+        ],
         "special_identity": "原住民"
       },
       "documents": [
@@ -2052,6 +2059,7 @@
       "verification_summary": null,
       "late_consequence": null,
       "year_end_notice": null,
+      "check_hint": "核對家庭所得與財產，已買房也要看購屋時間與房貸",
       "kind": "benefit"
     },
     {
@@ -2615,6 +2623,9 @@
           "桃園市"
         ],
         "other": "原住民族租金補貼限設籍桃園市之原住民，且不得與中央租金補貼重複。",
+        "identity_any": [
+          "indigenous"
+        ],
         "special_identity": "設籍桃園市的原住民"
       },
       "documents": [
@@ -2902,6 +2913,7 @@
       "verification_summary": "高雄這項是 event_based，app 本來就顯示「依事件計算期限」，不會推算日期，所以只在 note 補「116 年度是否續辦、日期未公告」。查不到 116 年資料。",
       "late_consequence": null,
       "year_end_notice": null,
+      "check_hint": "須為中央或高雄增額租補核定戶，或高雄公辦社宅承租戶",
       "kind": "benefit"
     },
     {
@@ -11417,6 +11429,10 @@
         "owns_vehicle": null,
         "cities": null,
         "other": "限具原住民身分的大專學生（不含研究所、五專前三年、在職專班、延修生）。每校有名額，依前一學期班級排名百分比擇優；大一上學期用高三上下學期平均成績審查。",
+        "identity_any": [
+          "indigenous"
+        ],
+        "also_requires": "就讀符合規定的大專校院學制",
         "special_identity": "原住民大專學生",
         "student_child_min_age": 17
       },
@@ -14783,6 +14799,10 @@
         "owns_vehicle": null,
         "cities": null,
         "other": "農保年資合計15年以上（或漁會甲類會員15年）；最近3年每年居住國內超過183日；未領其他社會保險老年給付",
+        "identity_any": [
+          "farmer"
+        ],
+        "also_requires": "符合農保或漁會年資規定及居住條件",
         "special_identity": "農民（農保年資合計 15 年以上，或漁會甲類會員 15 年）"
       },
       "documents": [

@@ -51,6 +51,8 @@ export interface SubsidyAmount {
 
 export type LowIncomeStatus = "low" | "mid_low" | "either";
 
+export type SubsidyIdentity = "indigenous" | "farmer";
+
 /** conditions.exceptions 可以用的鍵：對應資格引擎的每一種硬條件 */
 export type ConditionExceptionKey =
   | "age"
@@ -88,6 +90,8 @@ export interface SubsidyConditions {
   income_limit_type?: string | null;
   income_limit_value?: number | null;
   income_limit_note?: string | null;
+  /** 本人月收入超過單人門檻上限時不放進「先處理」，仍可核對全家所得。 */
+  pick_income_cap?: number;
   cities?: string[] | null;
   is_student?: boolean | null;
   is_employed?: boolean | null;
@@ -96,7 +100,9 @@ export interface SubsidyConditions {
   is_married?: boolean | null;
   is_elderly?: boolean | null;
   owns_vehicle?: string | null;
-  /** 試算精靈沒有問的身分（原住民、新住民、農民、純電動車車主…）。有填時引擎一律歸「可能符合」並請使用者自行確認 */
+  /** 符合其中一種試算有問的身分即可。所有指定身分都答否才判不符。 */
+  identity_any?: SubsidyIdentity[];
+  /** 試算精靈沒有問的身分；有 identity_any 時用來說明未填的身分條件。 */
   special_identity?: string | null;
   /**
    * 每個申請人都要符合、但試算沒有問的硬條件（勞保年資滿 15 年、舊車出廠滿 10 年、非自願離職）。
@@ -124,7 +130,7 @@ export interface SubsidyConditions {
   student_child_min_age?: number | null;
   /**
    * 特定身分適用較低的年齡門檻（例如敬老卡一般 65 歲、原住民 55 歲）。
-   * 精靈沒有問這些身分，年齡落在兩個門檻之間的人歸「可能符合」，不直接判成不符合。
+   * 已填原住民身分時用較低的門檻；未回答或還有試算沒問的身分時，請使用者自行確認。
    */
   lower_age_for?: { age: number; who: string } | null;
   /**
@@ -234,6 +240,8 @@ export interface Subsidy {
   city: string | null;
   agency: string;
   summary: string;
+  /** 試算結果列為「要再確認」時顯示的條件提示。 */
+  check_hint?: string;
   eligibility: string[];
   amount: SubsidyAmount;
   conditions: SubsidyConditions;
@@ -280,6 +288,7 @@ export type SubsidySummary = Pick<
   | "city"
   | "agency"
   | "summary"
+  | "check_hint"
   | "eligibility"
   | "amount"
   | "conditions"

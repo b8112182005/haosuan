@@ -22,7 +22,7 @@ import { CATEGORY_ORDER, type SubsidyCategory } from "./types";
  *   引擎判成 eligible，但它不是「對上你的條件」，所以不算進相符的數字。
  *   要先買車、買家電才領得到的補助（needs_purchase）也歸這裡：住在新北、滿 18 歲的人對得上電動機車補助的條件，
  *   但不買車就領不到，算成「條件相符」會把相符的數字灌水
- * - unlikely：卡在試算沒有問的身分（原住民、新住民、農民、純電動車車主），
+ * - unlikely：卡在沒有回答或試算未問的特殊身分，
  *   或是你不符合、只有條文的例外才適用。多數人用不到，每個分類收成一行
  * - no：至少一條確定不符
  */
@@ -104,9 +104,8 @@ const days = (row: ResultRow) => row.daysLeft ?? FAR;
 const idOf = (row: ResultRow) => row.evaluation.subsidy.id;
 
 export function toRow(evaluation: Evaluation, today: LocalDate): ResultRow {
-  const { subsidy, verdict, matched, excepted } = evaluation;
+  const { subsidy, verdict, matched, excepted, identityUnknown } = evaluation;
   const state = resolveSubsidyDeadline(subsidy, today);
-  const special = Boolean(subsidy.conditions?.special_identity?.trim());
   const status: RowStatus =
     verdict === "not_eligible"
       ? "no"
@@ -114,7 +113,7 @@ export function toRow(evaluation: Evaluation, today: LocalDate): ResultRow {
         ? matched.length > 0 && subsidy.needs_purchase !== true
           ? "match"
           : "situational"
-        : special || (excepted > 0 && subsidy.conditions?.show_exceptions !== true)
+        : identityUnknown || (excepted > 0 && subsidy.conditions?.show_exceptions !== true)
           ? "unlikely"
           : "check";
   return {
@@ -157,10 +156,11 @@ function split(rows: ResultRow[], compare: (a: ResultRow, b: ResultRow) => numbe
  *   只因為對上「18 歲以上」就被排到最前面，等於叫人去趕一個不相干的截止日
  * - 限特定縣市的項目，縣市要對得上（沒填縣市的人不會同時被催台北和高雄的敬老卡）
  * - 要先買東西才領得到的不放（needs_purchase）
+ * - 有設定單人所得上限時，本人月收入超過上限就不催
  */
 function canPick(row: ResultRow): boolean {
-  const { subsidy, matched, unknown } = row.evaluation;
-  if (subsidy.needs_purchase === true) return false;
+  const { subsidy, matched, unknown, overPickIncomeCap } = row.evaluation;
+  if (subsidy.needs_purchase === true || overPickIncomeCap) return false;
   if (matched.length === 0) return false;
   if (row.status !== "match" && !(row.status === "check" && unknown.length === 1)) return false;
   // 引擎對上縣市時寫的是「設籍或居住<縣市>」
@@ -258,7 +258,7 @@ export interface ReasonLine {
 
 /** 每一列底下那一行：為什麼相符、還要確認什麼、給誰用、哪一條不符。完整的逐條比對在項目頁 */
 export function reasonLine(row: ResultRow): ReasonLine {
-  const { matched, unknown, failed, subsidy } = row.evaluation;
+  const { matched, unknown, failed, subsidy, overPickIncomeCap } = row.evaluation;
   if (row.status === "no") return { tone: "no", text: failed[0] ?? "條件不符" };
   if (row.status === "match") return { tone: "ok", text: `相符：${matched.join("、")}` };
   if (row.status === "situational") {
@@ -270,13 +270,15 @@ export function reasonLine(row: ResultRow): ReasonLine {
   const more = rest > 0 ? `（另有 ${rest} 條）` : "";
   const first = unknown[0] ?? "申請條件";
   const cut = first.indexOf(EXCEPTION_MARK);
+  if (row.status === "check") {
+    const hint = subsidy.check_hint?.trim() || (cut >= 0 ? first.slice(cut + EXCEPTION_MARK.length) : shortUnknown(first));
+    const income = overPickIncomeCap ? "。你填的月收入超過單人門檻，家裡有其他沒收入的人才可能符合" : "";
+    return { tone: "ask", text: `要確認：${hint}${more}${income}` };
+  }
+  // 只有例外才適用時先講一般不適用，讓人知道為什麼這筆會收在少數情形。
   if (cut >= 0) {
     const note = first.slice(cut + EXCEPTION_MARK.length);
-    // 例外很常見的項目直接講例外（150cc 以上的機車也要繳牌照稅）。
-    // 其餘先講一般不適用：寫成「要確認：限低收入戶，你不是」的話，前後兩句互相打架
-    return row.status === "check"
-      ? { tone: "ask", text: `要確認：${note}${more}` }
-      : { tone: "ask", text: `一般不適用：${first.slice(0, cut)}。例外：${note}${more}` };
+    return { tone: "ask", text: `一般不適用：${first.slice(0, cut)}。例外：${note}${more}` };
   }
   return { tone: "ask", text: `要確認：${shortUnknown(first)}${more}` };
 }
