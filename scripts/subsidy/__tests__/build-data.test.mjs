@@ -61,7 +61,8 @@ async function build({ item, dead = null, kinds = { [item.id]: "benefit" } }) {
   try {
     const { stdout, stderr } = await run(process.execPath, [join(dir, "scripts", "subsidy", "build-data.mjs")], { cwd: dir });
     const data = JSON.parse(readFileSync(join(dir, "src", "data", "subsidies.json"), "utf8"));
-    return { ok: true, stdout, stderr, data };
+    const index = JSON.parse(readFileSync(join(dir, "src", "data", "subsidies-index.json"), "utf8"));
+    return { ok: true, stdout, stderr, data, index };
   } catch (err) {
     return { ok: false, stderr: String(err.stderr ?? ""), stdout: String(err.stdout ?? "") };
   }
@@ -189,5 +190,33 @@ describe("research/kinds.json", () => {
     const stray = await build({ item: baseItem(), kinds: { "t-item": "benefit", "gone-item": "info" } });
     expect(stray.ok).toBe(false);
     expect(stray.stderr).toContain("kinds.json 的 gone-item 不存在於任何主題檔");
+  });
+});
+
+describe("資格試算欄位", () => {
+  it("身分、先處理的本人月收入上限和 40 字提示會寫進精簡索引", async () => {
+    const conditions = { identity_any: ["indigenous", "farmer"], pick_income_cap: 72604 };
+    const check_hint = "𠮷".repeat(40);
+    const r = await build({ item: baseItem({ conditions, check_hint }) });
+    expect(r.ok).toBe(true);
+    expect(r.index.items[0]).toMatchObject({ conditions, check_hint });
+  });
+
+  it.each([["indigenous"], [["student"]], [["farmer", null]], [[]]])("擋下無效的身分陣列 %j", async (identity_any) => {
+    const r = await build({ item: baseItem({ conditions: { identity_any } }) });
+    expect(r.ok).toBe(false);
+    expect(r.stderr).toContain("conditions.identity_any");
+  });
+
+  it.each(["72604", -1, null])("擋下無效的本人月收入上限 %j", async (pick_income_cap) => {
+    const r = await build({ item: baseItem({ conditions: { pick_income_cap } }) });
+    expect(r.ok).toBe(false);
+    expect(r.stderr).toContain("conditions.pick_income_cap");
+  });
+
+  it.each(["字".repeat(41), " ", 12])("擋下無效的試算提示 %j", async (check_hint) => {
+    const r = await build({ item: baseItem({ check_hint }) });
+    expect(r.ok).toBe(false);
+    expect(r.stderr).toContain("check_hint");
   });
 });

@@ -384,7 +384,9 @@ describe("旗艦項目不能被誤判成不符合", () => {
   });
 
   it("月收入 30 萬的租屋族：中央租金補貼不會列為條件相符，並顯示所得門檻", () => {
-    const r = evaluate(byId("rent-subsidy-central-300b"), { ...renter, monthlyIncome: 300_000 });
+    const subsidy = byId("rent-subsidy-central-300b");
+    expect(subsidy.conditions.pick_income_cap).toBe(72_604);
+    const r = evaluate(subsidy, { ...renter, monthlyIncome: 300_000 });
     expect(r.verdict).toBe("maybe");
     expect(r.unknown.join(" ")).toContain("所得");
   });
@@ -423,6 +425,17 @@ describe("旗艦項目不能被誤判成不符合", () => {
     const r = evaluate(s, { ...renter, city: "桃園市" });
     expect(r.verdict).toBe("maybe");
     expect(r.unknown.join(" ")).toContain("原住民");
+    const local = { ...renter, city: "桃園市" };
+    expect(evaluate(s, { ...local, isIndigenous: true }).matched).toContain("原住民");
+    expect(evaluate(s, { ...local, isIndigenous: false }).verdict).toBe("not_eligible");
+  });
+
+  it("老農津貼承認農保或漁會身分，還要核對年資", () => {
+    const s = byId("elderly-farmer-allowance");
+    const result = evaluate(s, { ...elder, isFarmer: true });
+    expect(result.matched).toContain("農保或漁會甲類會員");
+    expect(result.unknown.join(" ")).toContain("年資");
+    expect(evaluate(s, { ...elder, isFarmer: false }).verdict).toBe("not_eligible");
   });
 
   it("地方項目照樣依縣市排除", () => {

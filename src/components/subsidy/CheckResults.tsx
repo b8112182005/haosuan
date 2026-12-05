@@ -201,6 +201,7 @@ function Row({ row, today, showLateShort, full }: { row: ResultRow; today: Local
   const reason = reasonLine(row);
   const light = row.status === "situational" || row.status === "unlikely" || row.status === "no";
   const lateShort = showLateShort ? subsidy.late_consequence?.short : null;
+  const showFullReason = full || (row.status === "check" && row.evaluation.overPickIncomeCap);
   // 不符合的列不放期限、受理狀態、「現在就能送件」：那些字會讓人以為還領得到
   const isNo = row.status === "no";
   return (
@@ -240,7 +241,7 @@ function Row({ row, today, showLateShort, full }: { row: ResultRow; today: Local
           <p className="mt-1 line-clamp-1 text-xs leading-relaxed text-muted-foreground">{subsidy.summary}</p>
         ) : (
           // full：使用者特地展開來看「為什麼收在這裡」的列。重點在例外那一句，截成兩行會剛好把它切掉
-          <p className={`mt-1 text-xs leading-relaxed ${full ? "" : "line-clamp-2"} ${isNo ? "text-foreground/80" : TONE_CLASS[reason.tone]}`}>{reason.text}</p>
+          <p className={`mt-1 text-xs leading-relaxed ${showFullReason ? "" : "line-clamp-2"} ${isNo ? "text-foreground/80" : TONE_CLASS[reason.tone]}`}>{reason.text}</p>
         )}
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
@@ -271,12 +272,13 @@ function ExpandRow({ open, onToggle, children }: { open: boolean; onToggle: () =
 interface Props {
   profile: Profile;
   evaluations: Evaluation[] | null;
+  focusHeading: boolean;
   /** fill＝從「補答」進去：下一題只跳到還沒回答的題目 */
   onEdit: (step?: ProfileStep, options?: { fill?: boolean }) => void;
   onReset: () => void;
 }
 
-export default function CheckResults({ profile, evaluations, onEdit, onReset }: Props) {
+export default function CheckResults({ profile, evaluations, focusHeading, onEdit, onReset }: Props) {
   const today = useToday();
   const view = useMemo(() => (evaluations && today ? buildResultsView(evaluations, today) : null), [evaluations, today]);
 
@@ -291,12 +293,20 @@ export default function CheckResults({ profile, evaluations, onEdit, onReset }: 
     persist(next);
   };
   const benefitsRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focused = useRef(false);
   const restored = useRef(false);
   // 點連結的處理函式要拿到畫面當下的狀態，又不想每次改分類就重新掛一次監聽
   const uiRef = useRef(ui);
   useLayoutEffect(() => {
     uiRef.current = ui;
   }, [ui]);
+
+  useLayoutEffect(() => {
+    if (!view || !focusHeading || focused.current) return;
+    focused.current = true;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [view, focusHeading]);
 
   // 等一個 frame 再捲：站內換頁時 Next 會在同一個 commit 把頁面捲到最上面，還原要排在它後面
   useLayoutEffect(() => {
@@ -357,6 +367,8 @@ export default function CheckResults({ profile, evaluations, onEdit, onReset }: 
   chip(profile.isStudent && "學生", "status");
   chip(profile.isUnemployed && "待業中", "status");
   chip(profile.isDisabled && "身障", "status");
+  chip(profile.isIndigenous === null ? null : profile.isIndigenous ? "原住民" : "不是原住民", "status");
+  chip(profile.isFarmer === null ? null : profile.isFarmer ? "農保或漁會甲類會員" : "沒有農保，也不是漁會甲類會員", "status");
   chip(profile.lowIncome === "low" ? "低收" : profile.lowIncome === "mid_low" ? "中低收" : null, "status");
   chip(profile.ownsVehicle === "scooter" ? "有機車" : profile.ownsVehicle === "car" ? "有汽車" : profile.ownsVehicle === "both" ? "有汽機車" : null, "vehicle");
 
@@ -425,7 +437,7 @@ export default function CheckResults({ profile, evaluations, onEdit, onReset }: 
       {/* 條件卡 */}
       <div className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">你的條件</p>
+          <h2 ref={headingRef} tabIndex={-1} className="text-sm text-muted-foreground">你的條件</h2>
           {/* 什麼都沒填時沒有東西可改、可清：按鈕只留空狀態裡的「開始填」 */}
           {!noneAnswered && (
             <div className="flex shrink-0 gap-2">

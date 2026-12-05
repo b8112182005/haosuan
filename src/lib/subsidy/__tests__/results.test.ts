@@ -94,6 +94,14 @@ describe("toRow：一項補助在結果頁算哪一種", () => {
     expect(rowOf(makeSummary({ conditions: { min_age: 18, special_identity: "原住民" } }), adult).status).toBe("unlikely");
   });
 
+  it("只有未答身分才把項目收在少數情形；已符合身分則照剩餘條件分類", () => {
+    const s = makeSummary({ conditions: { identity_any: ["indigenous"], special_identity: "原住民", must_rent: true } });
+    expect(rowOf(s, adult).status).toBe("unlikely");
+    expect(rowOf(s, { ...adult, isIndigenous: false }).status).toBe("no");
+    expect(rowOf(s, { ...adult, isIndigenous: true, isRenting: true }).status).toBe("match");
+    expect(rowOf(s, { ...adult, isIndigenous: true }).status).toBe("check");
+  });
+
   it("不符合、只有條文的例外才適用：少數情形，不和要核對所得的項目排在一起", () => {
     const subsidy = makeSummary({ conditions: { is_unemployed: true, exceptions: { is_unemployed: "打工月收入沒超過基本工資仍可以領" } } });
     const evaluation = evaluate(subsidy, adult, today);
@@ -178,8 +186,7 @@ describe("buildResultsView：用內建資料跑一組條件", () => {
   it("租金補貼要看全家所得：列在居住分類的要確認，不會被擠到另一張清單", () => {
     const row = group("housing")?.rows.find((r) => r.evaluation.subsidy.id === "rent-subsidy-central-300b");
     expect(row?.status).toBe("check");
-    // 清單上只講要確認什麼；各縣市的金額對照表在項目頁，截成兩行會停在某個數字中間
-    expect(reasonLine(row as ResultRow).text).toBe("要確認：全家所得或財產有沒有超過門檻，金額在項目頁");
+    expect(reasonLine(row as ResultRow).text).toBe("要確認：按租屋地核對全家每人每月平均所得");
     // 逐條比對（項目頁）仍然拿得到全文
     expect(row?.evaluation.unknown[0]).toContain("每人每月平均所得");
   });
@@ -273,6 +280,18 @@ describe("buildResultsView：邊界", () => {
     expect(view.picks.map((p) => p.row.evaluation.subsidy.id)).toEqual(["one-left"]);
   });
 
+  it("中央租金補貼的單人門檻只影響先處理，月收入超過時仍列為要確認並說明", () => {
+    const items = ACTIVE_SUBSIDY_INDEX.filter((s) => s.id === "rent-subsidy-central-300b");
+    const resultsFor = (monthlyIncome: number | null) => buildResultsView(evaluateAll(items, { ...youngFamily, monthlyIncome }, today), today);
+    const highIncome = resultsFor(120_000);
+    expect(highIncome.picks).toEqual([]);
+    const row = highIncome.benefits[0].rows[0];
+    expect(row.status).toBe("check");
+    expect(reasonLine(row).text).toBe("要確認：按租屋地核對全家每人每月平均所得。你填的月收入超過單人門檻，家裡有其他沒收入的人才可能符合");
+    expect(resultsFor(72_604).picks).toHaveLength(1);
+    expect(resultsFor(null).picks).toHaveLength(1);
+  });
+
   it("限特定縣市的項目，縣市對上才放進「先處理」：只填年齡的人不會被催別的縣市的敬老卡", () => {
     const soon = { type: "window" as const, start_month: null, start_day: null, end_month: 12, end_day: 31, end_year: 2026, note: "" };
     const card = makeSummary({ id: "senior-card", city: "台北市", level: "local", conditions: { min_age: 65 }, deadline: soon });
@@ -330,6 +349,13 @@ describe("reasonLine：每一列底下那一行", () => {
     const line = reasonLine(rowOf(makeSummary({ conditions: { must_rent: true, has_labor_insurance: true } }), adult));
     expect(line.tone).toBe("ask");
     expect(line.text).toBe("要確認：限租屋者，你沒填住的狀況（另有 1 條）");
+  });
+
+  it("只在要確認時用項目自己的提示取代通用原因", () => {
+    const s = makeSummary({ conditions: { must_rent: true }, check_hint: "可用租約核對租屋地址" });
+    expect(reasonLine(rowOf(s, adult)).text).toBe("要確認：可用租約核對租屋地址");
+    expect(reasonLine(rowOf(s, { ...adult, isRenting: true })).text).toBe("相符：租屋中");
+    expect(reasonLine(rowOf(s, { ...adult, isRenting: false })).text).toBe("限租屋者，你不是租屋");
   });
 
   it("遇到才用得上：講對象是誰", () => {

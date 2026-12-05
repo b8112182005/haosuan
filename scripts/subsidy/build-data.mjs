@@ -41,6 +41,7 @@ const CATEGORY_ORDER = ["housing", "family", "tax", "labor", "youth", "health", 
 const LEVELS = ["central", "local"];
 const STATUSES = ["active", "ended", "pending", "unknown"];
 const CONFIDENCES = ["high", "medium", "low"];
+const IDENTITIES = ["indigenous", "farmer"];
 // 和 src/lib/subsidy/types.ts 的 TAIWAN_CITIES 同一份清單；資料一律寫「台」不寫「臺」，試算是用字串比對縣市
 const TAIWAN_CITIES = ["台北市", "新北市", "桃園市", "台中市", "台南市", "高雄市", "基隆市", "新竹市", "嘉義市", "新竹縣", "苗栗縣", "彰化縣", "南投縣", "雲林縣", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣"];
 const okMonth = (v) => Number.isInteger(v) && v >= 1 && v <= 12;
@@ -128,11 +129,25 @@ function validateItem(item, origin) {
   check(!(dl.start_year && dl.end_year && dl.start_year > dl.end_year), `${where}: deadline.start_year 比 end_year 晚`);
   for (const k of ["min", "max"]) check(item.amount?.[k] == null || typeof item.amount[k] === "number", `${where}: amount.${k} 要是數字或 null`);
   for (const k of ["name", "summary", "agency"]) check(typeof item[k] === "string" && item[k].trim() !== "", `${where}: ${k} 是空的`);
+  check(
+    item.verification_summary == null ||
+      (typeof item.verification_summary === "string" && !/\b(?:fixed_annual|start_year|end_year|overrides)\b/i.test(item.verification_summary)),
+    `${where}: verification_summary 會顯示給使用者，維護筆記請放 overrides.json 的 _why`,
+  );
   check(Array.isArray(item.eligibility) && item.eligibility.every((e) => typeof e === "string"), `${where}: eligibility 要是字串陣列`);
   check(item.conditions?.low_income == null || ["low", "mid_low", "either"].includes(item.conditions.low_income), `${where}: conditions.low_income 只能是 low／mid_low／either`);
   for (const k of ["min_age", "max_age", "child_age_min", "child_age_max", "income_limit_value"]) {
     check(item.conditions?.[k] == null || typeof item.conditions[k] === "number", `${where}: conditions.${k} 要是數字或 null`);
   }
+  const identityAny = item.conditions?.identity_any;
+  check(
+    identityAny === undefined || (Array.isArray(identityAny) && identityAny.length > 0 && identityAny.every((identity) => IDENTITIES.includes(identity))),
+    `${where}: conditions.identity_any 要是包含 indigenous 或 farmer 的陣列`,
+  );
+  const pickIncomeCap = item.conditions?.pick_income_cap;
+  check(pickIncomeCap === undefined || (Number.isFinite(pickIncomeCap) && pickIncomeCap >= 0), `${where}: conditions.pick_income_cap 要是非負數字`);
+  const hint = item.check_hint;
+  check(hint === undefined || (typeof hint === "string" && hint.trim() !== "" && [...hint].length <= 40), `${where}: check_hint 要是有字、40 字以內的短句`);
   for (const w of dl.extra_windows ?? []) {
     check(okMonth(w.start_month) && okDay(w.start_day) && okMonth(w.end_month) && okDay(w.end_day), `${where}: deadline.extra_windows 的月日不完整`);
   }
@@ -472,7 +487,7 @@ for (const out of ["src/data/subsidies.json", "public/data/subsidies.json"]) {
 // year_end_notice 只有少數項目有，補助首頁和時程表要拿它組年底卡
 // kind、late_consequence、needs_purchase 給試算結果頁：分「可以領的／要繳要辦的／須知」、挑出「現在就能送件」的項目、
 // 不把要先買東西才領得到的補助放進「先處理」
-const INDEX_FIELDS = ["id", "name", "short_name", "category", "kind", "level", "city", "agency", "summary", "eligibility", "amount", "conditions", "deadline", "status_2026", "confidence", "topic", "year_end_notice", "late_consequence", "needs_purchase"];
+const INDEX_FIELDS = ["id", "name", "short_name", "category", "kind", "level", "city", "agency", "summary", "eligibility", "amount", "conditions", "deadline", "status_2026", "confidence", "topic", "year_end_notice", "late_consequence", "needs_purchase", "check_hint"];
 const index = {
   version,
   generated_at: generatedAt,

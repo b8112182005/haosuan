@@ -1,7 +1,7 @@
 {
   "id": "house-tax-may",
   "verdict": "confirmed",
-  "verified_at": "2026-11-14",
+  "verified_at": "2026-11-28",
   "checked": [
     {
       "field": "amount.text",
@@ -44,10 +44,17 @@
       "official_value": "HTTP 200，頁面為財政部「房屋稅2.0」專區",
       "match": true,
       "source_url": "https://www.mof.gov.tw/multiplehtml/f48f5ee3f0e74cf3ac1be77f5b1aefbd"
+    },
+    {
+      "field": "deadline.extra_lines（自住稅率申請）",
+      "value_in_data": "每年 3/22 前辦妥戶籍並申請，遇假日順延。",
+      "official_value": "財政部說明開徵前 40 日（每年 3 月 22 日）為申報期限。自住房屋須在申報期限前辦妥戶籍登記。",
+      "match": true,
+      "source_url": "https://www.dot.gov.tw/singlehtml/ch26?cntId=d53cde0dbccc43488963fe4ee1ff260a"
     }
   ],
   "corrections": [],
   "official_url_ok": true,
   "file_path": "/home/user/haosuan/research/patches/house-tax-may.json",
-  "summary": "讀了財政部稅務入口網上新竹市稅務局、嘉義縣財政稅務局、臺北市稅捐處三則公告，並確認財政部房屋稅2.0專區網址回應200。稅率（全國單一自住1%、自住1.2%）、新竹市門檻185萬6,600元、5月1日至5月31日繳納（115年期順延6月1日）、6月5日起加徵滯納金都與資料一致，無需修正。非自住2.6%～4.8%等級距與116年期是否有變動，本次未讀到官方頁面，維持原本的 unverified_fields。"
+  "summary": "房屋稅每年 5 月繳納。首次申請當期自住稅率時，須在每年 3 月 22 日前辦妥戶籍並申報，遇假日順延。已核准且條件未變更的房屋免再申報。"
 }

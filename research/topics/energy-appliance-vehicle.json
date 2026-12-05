@@ -1161,7 +1161,7 @@
         "另向經銷商申請經濟部補助、到環境部媒合平臺申請減量效益（三者總額不得超過車價）"
       ],
       "channels": [
-        { "type": "online", "label": "臺中ㄅㄨㄅㄨ網（線上申請）", "url": "http://green.epb.taichung.gov.tw/" },
+        { "type": "online", "label": "臺中ㄅㄨㄅㄨ網（線上申請）", "url": "https://green.epb.taichung.gov.tw/" },
         { "type": "online", "label": "115 年臺中市低碳排車輛補助計畫 條文（PDF）", "url": "https://www.epb.taichung.gov.tw/media/1378388/115年臺中市低碳排車輛補助計畫-條文.pdf" }
       ],
       "deadline": {
@@ -1207,7 +1207,7 @@
         "市府補助要扣 30 元匯費（台灣銀行帳戶免扣），退匯再匯會累計扣除"
       ],
       "related_calculator": "fuel-cost",
-      "official_url": "http://green.epb.taichung.gov.tw/",
+      "official_url": "https://green.epb.taichung.gov.tw/",
       "sources": [
         { "url": "https://www.epb.taichung.gov.tw/media/1378388/115年臺中市低碳排車輛補助計畫-條文.pdf", "title": "115 年臺中市低碳排車輛補助計畫 條文（2026-02-24）", "publisher": "臺中市政府環境保護局", "accessed": "2026-11-08" },
         { "url": "https://meid.nat.gov.tw/lev/subsidy/city", "title": "電動機車產業網 各縣市政府補助資訊（臺中市：汰舊換購最高 16,000、新購 3,000）", "publisher": "經濟部產業發展署", "accessed": "2026-11-08" }

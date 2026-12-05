@@ -3,6 +3,8 @@
  * 每個欄位都允許 null = 使用者沒回答，引擎會把它當成「無法判斷」而不是「不符合」。
  */
 
+import { TAIWAN_CITIES } from "./types";
+
 export type LowIncomeStatus = "none" | "mid_low" | "low";
 export type VehicleOwnership = "none" | "scooter" | "car" | "both";
 
@@ -25,6 +27,8 @@ export interface Profile {
   lowIncome: LowIncomeStatus | null;
   isStudent: boolean | null;
   isUnemployed: boolean | null;
+  isIndigenous: boolean | null;
+  isFarmer: boolean | null;
   ownsVehicle: VehicleOwnership | null;
 }
 
@@ -44,22 +48,29 @@ export const EMPTY_PROFILE: Profile = {
   lowIncome: null,
   isStudent: null,
   isUnemployed: null,
+  isIndigenous: null,
+  isFarmer: null,
   ownsVehicle: null,
 };
 
 const KEY = "haoti.profile.v1";
+const DRAFT_KEY = "haoti.profileDraft.v1";
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+export const PROFILE_MAX_AGE = 120;
+export const PROFILE_MAX_MONTHLY_INCOME = 100_000_000;
 
 function sanitize(raw: unknown): Profile {
   if (!raw || typeof raw !== "object") return { ...EMPTY_PROFILE };
   const r = raw as Record<string, unknown>;
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const num = (v: unknown, max: number) =>
+    typeof v === "number" && v >= 0 && v <= max ? v : null;
   const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
   const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | null =>
     typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : null;
   return {
-    city: typeof r.city === "string" && r.city ? r.city : null,
-    age: num(r.age),
-    monthlyIncome: num(r.monthlyIncome),
+    city: oneOf(r.city, TAIWAN_CITIES),
+    age: num(r.age, PROFILE_MAX_AGE),
+    monthlyIncome: num(r.monthlyIncome, PROFILE_MAX_MONTHLY_INCOME),
     isRenting: bool(r.isRenting),
     ownsHome: bool(r.ownsHome),
     hasChildren: bool(r.hasChildren),
@@ -72,6 +83,8 @@ function sanitize(raw: unknown): Profile {
     lowIncome: oneOf(r.lowIncome, ["none", "mid_low", "low"] as const),
     isStudent: bool(r.isStudent),
     isUnemployed: bool(r.isUnemployed),
+    isIndigenous: bool(r.isIndigenous),
+    isFarmer: bool(r.isFarmer),
     ownsVehicle: oneOf(r.ownsVehicle, ["none", "scooter", "car", "both"] as const),
   };
 }
@@ -129,6 +142,61 @@ export async function clearProfile(): Promise<void> {
 export type ProfileStep = "city" | "age" | "income" | "housing" | "family" | "status" | "vehicle";
 export const PROFILE_STEPS: ProfileStep[] = ["city", "age", "income", "housing", "family", "status", "vehicle"];
 
+interface ProfileDraft {
+  profile: Profile;
+  step: number;
+}
+
+// Preferences 寫入為非同步。依發生順序處理，避免晚回來的作答覆蓋下一題或重填。
+let draftOperation: Promise<unknown> = Promise.resolve();
+
+function withDraftStorage<T>(run: () => Promise<T>, fallback: T): Promise<T> {
+  const result = draftOperation.then(run).catch(() => fallback);
+  draftOperation = result;
+  return result;
+}
+
+export function loadProfileDraft(): Promise<ProfileDraft | null> {
+  return withDraftStorage(async () => {
+    const { Preferences } = await import("@capacitor/preferences");
+    const { value } = await Preferences.get({ key: DRAFT_KEY });
+    if (!value) return null;
+    let draft: Partial<ProfileDraft> & { savedAt?: number } | null = null;
+    try {
+      draft = JSON.parse(value);
+    } catch {
+      // 損壞的草稿也要移除，避免每次進問卷都讀到它。
+    }
+    const now = Date.now();
+    if (
+      !draft?.profile || typeof draft.profile !== "object" || Array.isArray(draft.profile) ||
+      typeof draft.step !== "number" || !Number.isInteger(draft.step) ||
+      draft.step < 0 || draft.step >= PROFILE_STEPS.length ||
+      typeof draft.savedAt !== "number" || !Number.isFinite(draft.savedAt) ||
+      now - draft.savedAt >= DRAFT_TTL_MS || draft.savedAt > now
+    ) {
+      await Preferences.remove({ key: DRAFT_KEY });
+      return null;
+    }
+    return { profile: sanitize(draft.profile), step: draft.step };
+  }, null);
+}
+
+export function saveProfileDraft(profile: Profile, step: number): Promise<void> {
+  const value = JSON.stringify({ profile: sanitize(profile), step, savedAt: Date.now() });
+  return withDraftStorage(async () => {
+    const { Preferences } = await import("@capacitor/preferences");
+    await Preferences.set({ key: DRAFT_KEY, value });
+  }, undefined);
+}
+
+export function clearProfileDraft(): Promise<void> {
+  return withDraftStorage(async () => {
+    const { Preferences } = await import("@capacitor/preferences");
+    await Preferences.remove({ key: DRAFT_KEY });
+  }, undefined);
+}
+
 /** 還沒回答的題目，依問答順序。「沒有」「不是」也算回答 */
 export function unansweredSteps(p: Profile): ProfileStep[] {
   const answered: Record<ProfileStep, boolean> = {
@@ -143,7 +211,9 @@ export function unansweredSteps(p: Profile): ProfileStep[] {
       p.isDisabled !== null ||
       p.lowIncome !== null ||
       p.isStudent !== null ||
-      p.isUnemployed !== null,
+      p.isUnemployed !== null ||
+      p.isIndigenous != null ||
+      p.isFarmer != null,
     vehicle: p.ownsVehicle !== null,
   };
   return PROFILE_STEPS.filter((step) => !answered[step]);
