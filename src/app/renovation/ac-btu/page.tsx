@@ -71,7 +71,6 @@ export default function AcBtuPage() {
       faqs={faqs}
       relatedTools={relatedTools}
       jsonLd={jsonLd}
-      showYumoPromo={true}
     >
       <AcBtuCalculator />
     </CalculatorLayout>

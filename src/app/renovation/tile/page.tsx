@@ -68,7 +68,6 @@ export default function TilePage() {
       faqs={faqs}
       relatedTools={relatedTools}
       jsonLd={jsonLd}
-      showYumoPromo={true}
     >
       <NextStepCta
         eyebrow="工程估算下一步"

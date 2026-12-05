@@ -53,7 +53,6 @@ Commits:
    - 統一的計算工具頁框架：標題、說明、Breadcrumb
    - FAQ 折疊區塊（`<details>` 實作，無額外依賴）
    - 相關工具連結標籤
-   - 裝潢分類自動顯示 `YumoPromo`（瑀墨品牌區塊）
    - 支援 JSON-LD schema inject
 
 2. **`tools-registry.ts`** (`src/lib/tools-registry.ts`)

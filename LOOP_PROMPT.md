@@ -64,7 +64,6 @@ git log --oneline -5
 - 包含 Schema.org JSON-LD
 - 包含 FAQ 區塊（至少 3 個 Q&A）
 - 包含相關工具連結
-- 如果是 /renovation/ 分類，加入 YumoPromo 元件
 - commit: `feat: add {tool-name} page`
 
 **4c. 註冊到工具 registry**

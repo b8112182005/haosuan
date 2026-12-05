@@ -7,7 +7,7 @@ import PaintCalculator from "./PaintCalculator";
 export const metadata: Metadata = {
   title: "油漆用量計算機",
   description:
-    "依房間長寬高估算油漆用量，支援牆面與天花板、多層塗刷，自動計算建議桶數與費用估算，含瑀墨塗料推薦。",
+    "依房間長寬高估算油漆用量，支援牆面與天花板、多層塗刷，自動計算建議桶數與費用估算。",
   keywords: ["油漆用量計算", "油漆桶數估算", "塗料用量", "裝潢油漆", "台灣油漆"],
   openGraph: {
     title: "油漆用量計算機 | 好耶",
@@ -63,7 +63,6 @@ export default function PaintPage() {
       faqs={faqs}
       relatedTools={relatedTools}
       jsonLd={jsonLd}
-      showYumoPromo={true}
     >
       <NextStepCta
         eyebrow="工程估算下一步"
