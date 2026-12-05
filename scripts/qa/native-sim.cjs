@@ -1131,12 +1131,11 @@ async function main() {
   for (const path of ["/renovation/paint/", "/finance/insurance/", "/life/electricity/"]) {
     await page.goto(`${ORIGIN}${path}`, { waitUntil: "networkidle" });
     await settle(400);
-    await check(`${path}：看不到瑀墨推廣、模板包連結`, async () => {
-      const promo = await page.getByText("瑀墨室內設計裝潢").first().isVisible().catch(() => false);
+    await check(`${path}：看不到模板包連結`, async () => {
       const links = await page
         .locator('a[href*="/templates/"], a[href*="/free-template"]')
         .evaluateAll((els) => els.filter((el) => el.offsetParent !== null).map((el) => el.getAttribute("href")));
-      return (!promo && links.length === 0) || { promo, links };
+      return links.length === 0 || { links };
     });
   }
 
@@ -1160,8 +1159,8 @@ async function main() {
   await check("按「完成」之後看到清單裡剛加的那一筆", async () =>
     ((await webPage.locator('[role="dialog"]').count()) === 0 && (await webPage.getByText("驗車").first().isVisible()) && webErrors.length === 0) || webErrors);
   await webPage.goto(`${ORIGIN}/renovation/paint/index.html`, { waitUntil: "networkidle" });
-  await check("網頁版的油漆計算機仍顯示瑀墨推廣與下一步按鈕", async () =>
-    (await webPage.getByText("瑀墨室內設計裝潢").first().isVisible()) && (await webPage.locator('a[href*="/templates/"]').first().isVisible()));
+  await check("網頁版的油漆計算機仍顯示下一步按鈕", async () =>
+    webPage.locator('a[href*="/templates/"]').first().isVisible());
   await webContext.close();
 
   await browser.close();

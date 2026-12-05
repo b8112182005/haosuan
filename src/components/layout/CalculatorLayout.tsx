@@ -26,8 +26,6 @@ export interface CalculatorLayoutProps {
   faqs?: FaqItem[];
   /** 相關工具連結 */
   relatedTools?: RelatedTool[];
-  /** 是否顯示 YumoPromo（裝潢分類用） */
-  showYumoPromo?: boolean;
   /** 計算後下一步 CTA：用於導向提醒、模板包或 checklist */
   nextStepCta?: NextStepCtaProps;
   /** JSON-LD schema 物件（由頁面傳入，此元件只負責 inject） */
@@ -53,7 +51,6 @@ export default function CalculatorLayout({
   children,
   faqs,
   relatedTools,
-  showYumoPromo = false,
   nextStepCta,
   jsonLd,
   notice,
@@ -111,9 +108,6 @@ export default function CalculatorLayout({
         {/* 計算後下一步 */}
         <NextStepCta {...resolvedNextStepCta} />
 
-        {/* YumoPromo — 裝潢分類 */}
-        {showYumoPromo && <YumoPromo />}
-
         {/* 相關工具 */}
         {relatedTools && relatedTools.length > 0 && (
           <section className="mb-12">
@@ -158,33 +152,5 @@ export default function CalculatorLayout({
         )}
       </div>
     </>
-  );
-}
-
-/** 裝潢分類專用品牌推廣區塊。只在網站顯示：app 的商店說明寫「無廣告」，Play 的廣告聲明也照這個填 */
-function YumoPromo() {
-  return (
-    <div className="web-only mb-12 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30 p-6">
-      <div className="flex items-start gap-4">
-        <div className="shrink-0 text-3xl">🏠</div>
-        <div>
-          <h3 className="font-semibold text-amber-900 dark:text-amber-100">
-            瑀墨室內設計裝潢
-          </h3>
-          <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">
-            專業台灣室內設計裝潢服務，提供油漆、磁磚、冷氣安裝等一站式施工。
-            歡迎諮詢報價，讓您的家更美好。
-          </p>
-          <a
-            href="https://yumo.tw"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center text-sm font-medium text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100 underline underline-offset-4 transition-colors"
-          >
-            了解瑀墨裝潢服務 →
-          </a>
-        </div>
-      </div>
-    </div>
   );
 }

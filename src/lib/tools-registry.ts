@@ -197,7 +197,7 @@ export const tools: Tool[] = [
   {
     slug: "paint",
     name: "油漆用量計算機",
-    description: "依房間尺寸估算油漆桶數與費用（含瑀墨推薦）",
+    description: "依房間尺寸估算油漆桶數與費用",
     category: "renovation",
     href: "/renovation/paint",
     enabled: true,
